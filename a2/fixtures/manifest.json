@@ -1,0 +1,16 @@
+[
+  {
+    "id": "en_us_0018",
+    "language": "en",
+    "file": "en_us_0018.wav",
+    "reference_text": "But there are a lot of things about birds that still look like a dinosaur.",
+    "source": "https://huggingface.co/datasets/FluidInference/fleurs/blob/main/en_us/en_us_0018.wav"
+  },
+  {
+    "id": "pt_br_0041",
+    "language": "pt",
+    "file": "pt_br_0041.wav",
+    "reference_text": "Muitas pessoas não pensam neles como dinossauros porque têm penas e podem voar.",
+    "source": "https://huggingface.co/datasets/FluidInference/fleurs/blob/main/pt_br/pt_br_0041.wav"
+  }
+]
