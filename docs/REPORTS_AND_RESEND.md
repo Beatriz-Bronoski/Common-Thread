@@ -4,9 +4,11 @@ The summary screen offers JSON source export, Markdown summary + transcript (tra
 
 ## Sample and templates
 
-Upload `web/public/templates/meeting-briefing.md` through **Upload / paste template**, choose a language, then Generate preview. Only 1–12 Markdown headings are used; body text is ignored. Built-ins: Meeting briefing, Project update, Action plan. The existing Muse Spark extractor/writer/verifier fills them; no Gemini dependency was added.
+Choose **Build from your template**, attach a PDF, DOCX, Markdown or TXT file, select the output language, and click **Generate preview**. The UI ends with **Your preview is ready** and a Markdown download. No email is sent by this flow. A sample is available at `web/public/templates/meeting-briefing.md`.
 
-Review the Markdown preview, then download or explicitly send that exact report to your signed-in email. The existing separate Email reports button still sends the original participant reports, not the selected template. Template results are cached per language within the room; five generation attempts per room limit API spending. Transcript reference IDs accompany sections. Model verification is not a guarantee; compare against the source JSON.
+Files must be nonempty and up to 2 MB. Templates contain 1–12 short section headings, at most 100 characters each. Markdown headings and Word Heading styles are preferred; plain-text/PDF lines are treated as section labels. PDFs must contain selectable text and have at most 20 pages. Scans require OCR outside the app; legacy DOC must be converted to DOCX. Template sections are preserved, not exact page layout. Output is Markdown, not a filled PDF or Word document.
+
+The existing Muse Spark extractor/writer/verifier fills the sections from the finalized meeting. Missing facts are marked not discussed. Results are cached per language and section structure; five generation attempts per room limit spending. Transcript reference IDs accompany sections. Compare AI output against source JSON. The separate Email reports button retains its original participant-report behavior.
 
 Generated reports are saved locally in the meeting reports directory, not yet as custom report rows in Supabase. All room state and cached report access are lost on server restart. Failures leave original transcripts intact. Template generation and sending require the room owner; exports allow authenticated room attendees.
 
@@ -22,8 +24,8 @@ RESEND_SANDBOX_TO=YOUR_RESEND_ACCOUNT_EMAIL
 
 The test sender is restricted to your Resend account recipient. To send to teammates, verify a domain in Resend and set EMAIL_FROM to an address on it. Restart/redeploy after environment changes. Do not put keys in VITE_ variables or commit them.
 
-Template Send is disabled when Resend is missing. Generating never sends email. Sending uses the host's authenticated email, escaped HTML, a Markdown attachment and an idempotency key for retry protection. Success means provider acceptance, not confirmed inbox delivery.
+Generating never sends email. Sending uses the host's authenticated email, escaped HTML, a Markdown attachment and an idempotency key for retry protection. Success means provider acceptance, not confirmed inbox delivery.
 
 ## Deployment status
 
-This feature is merged from Person2 into main and deployed at https://common-thread.onrender.com. Render now tracks main. Resend is configured with its test sender and the confirmed account recipient; production health reports email enabled. The user chose to skip the test email, so actual provider acceptance/inbox delivery is not verified. Mock tests cover the flow; real template generation remains to be tested with a completed meeting.
+This feature is merged from Person2 into main and deployed at https://common-thread.onrender.com. Render now tracks main. Resend is configured with its test sender and the confirmed account recipient; production health reports email enabled. A synthetic test email was accepted by Resend; inbox delivery has not been confirmed. Mock tests cover the flow; real template generation remains to be tested with a completed meeting.

@@ -8,6 +8,7 @@ from fastapi import HTTPException, Request
 from ctplatform.mailer import render_report_email
 from .intel import IntelPipeline
 from .settings import SUPPORTED
+from .template_upload import uploaded_template
 
 TEMPLATES = {
     'briefing': ('Meeting briefing', ['Purpose', 'Discussion', 'Decisions', 'Next steps']),
@@ -17,7 +18,9 @@ TEMPLATES = {
 
 def template_from(body):
     key = body.get('template', 'briefing')
-    if key == 'custom':
+    if key == 'upload':
+        name, sections = uploaded_template(body.get('file'))
+    elif key == 'custom':
         text = body.get('text', '')
         if not isinstance(text, str) or len(text) > 12000:
             raise ValueError('Template must be text up to 12,000 characters.')
@@ -66,12 +69,14 @@ def install_reports(app, deps, meeting_or_404, host_user):
             raise HTTPException(409, 'Transcript finalization is not ready. Download meeting data now, or retry later.')
         if not deps.spark_main:
             raise HTTPException(503, 'Muse Spark is not configured. Meeting data can still be downloaded.')
-        raw = await request.body()
-        if len(raw) > 20000:
-            raise HTTPException(413, 'Template is too large.')
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw.extend(chunk)
+            if len(raw) > 2_800_000:
+                raise HTTPException(413, 'Choose a template up to 2 MB.')
         try:
             body = json.loads(raw)
-            tpl = template_from(body)
+            tpl = await asyncio.to_thread(template_from, body)
             lang = body.get('language', m.primary)
             if lang not in SUPPORTED:
                 raise ValueError('Choose a supported output language.')

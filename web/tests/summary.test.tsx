@@ -99,7 +99,7 @@ describe('summary email', () => {
 })
 
 describe('report choices', () => {
-  it('keeps exports available without a summary and sends only after preview confirmation', async () => {
+  it('keeps exports available without a summary and generates an uploaded template preview without sending email', async () => {
     const generateReport = vi.fn(async () => ({ id: 'r1', markdown: '# Briefing\nReviewed draft', verification: { status: 'passed' }, emailReady: true }))
     const sendGeneratedReport = vi.fn(async () => ({ sent: true, recipient: 'host@x.com' }))
     const svc = makeService({ exportMeeting: async () => ({ transcript: [] }), generateReport, sendGeneratedReport })
@@ -109,15 +109,20 @@ describe('report choices', () => {
     svc.emit({ type: 'meeting.phase', phase: 'ended' }); await tick(20)
     expect(screen.getByRole('button', { name: 'Download JSON' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Download transcript — Markdown' })).toBeTruthy()
-    fireEvent.click(screen.getByText('Build from template and send'))
-    fireEvent.change(screen.getByLabelText('Report template'), { target: { value: 'custom' } })
-    fireEvent.change(screen.getByLabelText('Template headings'), { target: { value: '## Decisions' } })
+    fireEvent.click(screen.getByText('Build from your template'))
+    expect(screen.getByRole('button', { name: 'Generate preview' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.change(screen.getByLabelText('Upload report template'), { target: { files: [new File(['## Decisions'], 'briefing.md')] } })
+    const reader = vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function (this: FileReader) {
+      Object.defineProperty(this, 'result', { value: 'data:text/plain;base64,IyMgRGVjaXNpb25z' })
+      this.onload?.(new ProgressEvent('load') as ProgressEvent<FileReader>)
+    })
     fireEvent.change(screen.getByLabelText('Report language'), { target: { value: 'pt' } })
     fireEvent.click(screen.getByRole('button', { name: 'Generate preview' })); await tick(20)
-    expect(generateReport).toHaveBeenCalledWith('m1', { template: 'custom', language: 'pt', text: '## Decisions' })
+    expect(generateReport).toHaveBeenCalledWith('m1', { template: 'upload', language: 'pt', file: { name: 'briefing.md', data: 'IyMgRGVjaXNpb25z' } })
     expect(screen.getByText(/Reviewed draft/)).toBeTruthy()
     expect(sendGeneratedReport).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Send this report to me' })); await tick(20)
-    expect(sendGeneratedReport).toHaveBeenCalledWith('m1', 'r1')
+    expect(screen.getByText('Your preview is ready.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Send this report to me' })).toBeNull()
+    reader.mockRestore()
   })
 })

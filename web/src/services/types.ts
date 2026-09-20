@@ -28,7 +28,7 @@ export interface Capabilities {
  */
 export interface MeetingService {
   exportMeeting?(meetingId: string): Promise<any>
-  generateReport?(meetingId: string, input: { template: string; language: string; text: string }): Promise<{ id: string; markdown: string; verification: { status: string }; emailReady: boolean }>
+  generateReport?(meetingId: string, input: { template: string; language: string; text?: string; file?: { name: string; data: string } }): Promise<{ id: string; markdown: string; verification: { status: string }; emailReady: boolean }>
   sendGeneratedReport?(meetingId: string, reportId: string): Promise<{ sent: boolean; recipient: string }>
   readonly capabilities: Capabilities
   signInWithGoogle(): Promise<AuthUser>

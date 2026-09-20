@@ -1,4 +1,5 @@
 import asyncio
+import base64
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import httpx
@@ -47,7 +48,10 @@ def test_report_flow_is_authorized_cached_and_never_sends_on_generate(tmp_path, 
             assert (await c.post(path+'/reports/generate',headers={'x-join-token':'join'},json={})).status_code == 401
             assert (await c.post(path+'/reports/generate',headers=headers,json={})).status_code == 409
             m.final_session = {'transcript': []}
-            payload = {'template':'briefing','language':'en'}
+            payload = {'template':'upload','language':'en','file':{'name':'briefing.md','data':base64.b64encode(b'## Decisions').decode()}}
+            invalid = await c.post(path+'/reports/generate',headers=headers,json={'template':'upload','file':{'name':'bad.doc','data':'eA=='}})
+            assert invalid.status_code == 400
+            generate.assert_not_awaited()
             response = await c.post(path+'/reports/generate',headers=headers,json=payload)
             assert response.status_code == 200, response.text
             item = response.json()
