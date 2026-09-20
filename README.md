@@ -14,6 +14,10 @@ The integrated Person2 workflow preserves full-context JSON and Markdown exports
 
 ## Integrated team work
 
+**Assol Abasova (`lily1c`)** — A1, application integration and Person2 reporting integration.
+**Beatriz Bronoski (`Beatriz-Bronoski`)** — A2 listening/translation.
+See [commit-based credits](docs/CONTRIBUTORS.md) and [judge-ready architecture graphics](docs/visuals/README.md).
+
 | Workstream | Included implementation | Main locations |
 |---|---|---|
 | Person 1A / A1 — host and recording side | Host microphone capture, Meta transcription, speaker labels, recordings, captions, meeting orchestration, updated UI and platform integration | `web/`, `backend/record/`, `backend/engine/`, `backend/spark/`, `backend/ctplatform/` |

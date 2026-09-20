@@ -2,6 +2,12 @@
 
 Status: integrated A1 + A2 + Person2 reporting prototype, September 20, 2026. Application baseline: `b21516d`. This document describes implemented behavior; future work is explicitly identified.
 
+## Presentation graphics
+
+[Download the architecture, meeting workflow and report workflow PNGs](docs/visuals/README.md). These visuals summarize this implemented design. [Team ownership and commit evidence](docs/CONTRIBUTORS.md).
+
+![CommonThread system architecture](docs/visuals/commonthread-architecture.png)
+
 ## Components and deployment
 
 ```mermaid
