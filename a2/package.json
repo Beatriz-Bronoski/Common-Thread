@@ -3,14 +3,14 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.6"
   },
   "scripts": {
     "check": "node src/cli.js --check",
-    "transcribe": "node src/cli.js",
-    "translate": "node src/translate-cli.js",
-    "relay": "node src/relay-cli.js",
-    "relay:replay": "node src/replay-relay.js",
+    "transcribe": "node --env-file=.env src/cli.js",
+    "translate": "node --env-file=.env src/translate-cli.js",
+    "relay": "node --env-file=.env src/relay-cli.js",
+    "relay:replay": "node --env-file=.env src/replay-relay.js",
     "test": "node --test"
   },
   "dependencies": {

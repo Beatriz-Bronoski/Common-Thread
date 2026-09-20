@@ -8,18 +8,15 @@ The WAV reader yields timed PCM16 chunks with `t_ms`. The original 16 kHz record
 
 The Node.js relay receives `room_audio`, keeps the OpenAI API key on the server, and publishes translated captions, PCM16 speech, and status to consumers such as Person 3's UI. It does not capture the microphone, render a listener page, identify speakers, use Muse, or write Person 1A's final meeting JSON. Deepgram remains an independent transcription and language-detection test; its output does not block or feed OpenAI translation.
 
-Start the relay without sending any paid audio:
+Set `RELAY_ADMIN_TOKEN` in the local `.env` file. Start the relay without sending any paid audio:
 
 ```powershell
-$env:RELAY_ADMIN_TOKEN = "choose-a-random-secret"
-$env:OPENAI_API_KEY = "your-key"
 npm run relay
 ```
 
 `RELAY_HOST` defaults to `127.0.0.1` and `RELAY_PORT` to `8788`. A separate terminal can replay the English WAV through the actual relay protocol, which **does** make a paid OpenAI call:
 
 ```powershell
-$env:RELAY_ADMIN_TOKEN = "choose-a-random-secret"
 npm run relay:replay
 ```
 
@@ -41,15 +38,13 @@ The status starts as `degraded` while provider output is pending, becomes `ok` a
 
 ## Run
 
-From this directory, with Node.js 20 or later:
+From this directory, with Node.js 20.6 or later, create a local `.env` file with `DEEPGRAM_API_KEY`, `OPENAI_API_KEY`, and a random `RELAY_ADMIN_TOKEN`. Git ignores this file. Keep the keys on the server side and never add them to source code or client-side apps.
 
 ```powershell
 npm install
 npm run check
 npm test
-$env:DEEPGRAM_API_KEY = "your-key"
 npm run transcribe
-$env:OPENAI_API_KEY = "your-key"
 npm run translate
 ```
 
