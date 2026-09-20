@@ -61,7 +61,7 @@ class Stack:
         oa_url = await self.openai.start()
         self.spark = ScriptedSpark(**{"extract": default_extract, "writer": default_writer, **(spark_kw or {})})
         self.supa, self.resend = FakeSupabase(), FakeResend()
-        settings = Settings(app_url="http://app.test", allowed_origins=["*"], data_dir=tmp_path, asr_url=asr_url, asr_key="test-key",
+        settings = Settings(translation_backend="python", app_url="http://app.test", allowed_origins=["*"], data_dir=tmp_path, asr_url=asr_url, asr_key="test-key",
                             openai_key="sk-test" if openai else "", openai_url=oa_url, dev_auth=True, retain_days=30, **settings_kw)
         deps = build_deps(settings)
         deps.spark_main = SparkClient("k", transport=self.spark.transport(), backoff_base=0.0)

@@ -40,6 +40,7 @@ class Settings:
     asr_key: str = ""                     # Meta Model API key (MODEL_API_KEY): transcription and Muse Spark
     spark_url: str = SPARK_URL
     spark_model: str = DEFAULT_MODEL
+    translation_backend: str = "a2"
     openai_key: str = ""
     openai_url: str = OPENAI_TRANSLATE_URL
     supabase_url: str = ""
@@ -59,6 +60,7 @@ class Settings:
             data_dir=Path(e("DATA_DIR", "data")), limit_ms=int(e("LIMIT_MINUTES", "30")) * 60_000,
             retain_days=int(e("RETAIN_DAYS", "30")),
             asr_key=e("MODEL_API_KEY") or e("META_API_KEY", ""), openai_key=e("OPENAI_API_KEY", ""),
+            translation_backend=e("TRANSLATION_BACKEND", "a2"),
             supabase_url=e("SUPABASE_URL", ""), supabase_secret=e("SUPABASE_SECRET_KEY", ""),
             resend_key=e("RESEND_API_KEY", ""), email_from=e("EMAIL_FROM", cls.email_from),
             sandbox_recipients={x.strip().lower() for x in e("RESEND_SANDBOX_TO", "").split(",") if x.strip()},

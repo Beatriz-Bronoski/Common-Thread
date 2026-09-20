@@ -28,6 +28,7 @@ from record.session import RecordSession, SessionConfig
 from record.speakers import Participant
 from spark.service import FinalizeService
 
+from .a2_bridge import A2Relay
 from .captions import LiveCaptioner
 from .deps import Deps
 from .intel import IntelError, IntelPipeline
@@ -187,8 +188,10 @@ class LiveMeeting:
             s.asr_key, url=s.asr_url, keywords=cfg.keywords, language_bias=cfg.language_bias))
         self.record.on_unknown_speaker = self._new_speaker
         if s.openai_key:
-            self.relay = TranslationRelay(s.openai_key, url=s.openai_url, connect=self.deps.openai_connect, primary_language=self.primary,
-                                          notify=self._translation_status)
+            self.relay = (A2Relay(s.openai_key, primary_language=self.primary, notify=self._translation_status)
+                          if s.translation_backend == "a2" else
+                          TranslationRelay(s.openai_key, url=s.openai_url, connect=self.deps.openai_connect,
+                                           primary_language=self.primary, notify=self._translation_status))
             for l in self.audio_listeners.values():
                 self.relay.add_listener(l)
         else:

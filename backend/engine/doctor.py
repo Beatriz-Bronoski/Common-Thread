@@ -9,6 +9,7 @@ import httpx
 import websockets
 
 from record.mvt import MetaRealtimeClient
+from record.audio import AudioChunk
 from spark.client import SparkClient, SparkError
 
 from .settings import Settings
@@ -30,8 +31,21 @@ async def main(s: Settings) -> int:
     if s.asr_key:
         async def asr():
             c = MetaRealtimeClient(s.asr_key, url=s.asr_url, keywords=["test"], language_bias=["English"])
-            await c.connect()
-            await c.close()
+            queue = asyncio.Queue()
+            states = []
+            task = asyncio.create_task(c.stream(queue, lambda e: None, on_status=states.append))
+            try:
+                for i in range(10):
+                    await queue.put(AudioChunk(i * 80, bytes(3840)))
+                    await asyncio.sleep(0.08)
+                await queue.put(None)
+                await task
+                if not any(e.get("state") == "ok" for e in states):
+                    raise RuntimeError("Transcription handshake was not confirmed")
+            finally:
+                if not task.done():
+                    task.cancel()
+                    await asyncio.gather(task, return_exceptions=True)
         results.append(await _check("Muse Voice Transcribe: connects with your key", asr()))
 
         async def spark():

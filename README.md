@@ -44,7 +44,7 @@ scripts/crossstack.sh                                                # the web s
 ```
 
 ## Deploy
-The engine needs WebSockets and long-lived connections (Fly.io, Railway, Render, a VM): `backend/Dockerfile`. Put it behind HTTPS/WSS,
+The engine needs WebSockets and long-lived connections (Fly.io, Railway, Render, a VM): the root `Dockerfile` (build context: repository root). Put it behind HTTPS/WSS,
 set `APP_URL` and `ALLOWED_ORIGINS` to your web origin, and mount `DATA_DIR` if you want recordings to survive a restart (they are also uploaded to Supabase).
 Serve `web/dist` from any static host (`npm run build` with the three `VITE_` variables set). Run **one engine instance**: live meetings are held in memory.
 
@@ -66,3 +66,11 @@ Run `python -m engine.doctor` with your keys first, then do one real two-person 
 
 ## UI status
 What is mocked vs connected, and how the shared plan will be fed by Muse Spark: [docs/UI_STATUS.md](docs/UI_STATUS.md). Change summary: [CHANGES_UI.md](CHANGES_UI.md).
+
+## Person 1B integration
+
+The default `TRANSLATION_BACKEND=a2` runs `a2/src/engine-bridge.js` as a private Node child process per listening language. Install with `npm ci --prefix a2`; Node 22 is recommended. Set `OPENAI_API_KEY` in `backend/.env`. No relay admin token or extra public port is needed for this mode. Listener authentication remains in the Python engine. The standalone A2 HTTP relay remains available for independent testing.
+
+A1 sends continuous 24 kHz PCM16 with a sample-count clock. A2 speech returns through the existing authenticated `/listen` socket. Muse Spark retains utterance-aligned captions, translation auditing, and reports; A2 stream captions are not assigned to guessed speakers. The adapter drains output on stop, shares one provider session per language, and reports relay failure without stopping A1. `TRANSLATION_BACKEND=python` selects the legacy relay.
+
+Deepgram is optional and only used by A2's standalone transcription test. Put `DEEPGRAM_API_KEY` in `a2/.env` to run it. Email setup is deferred until after team integration.
