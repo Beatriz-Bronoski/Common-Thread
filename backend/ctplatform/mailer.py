@@ -1,0 +1,208 @@
+"""Emails each participant their own report through Resend.
+
+Facts about Resend that shape this (from Resend's docs and third-party integration guides):
+  * POST https://api.resend.com/emails, Authorization: Bearer re_..., fields from/to/subject/html/text/attachments
+  * Until you verify a DOMAIN you own, you can only send from onboarding@resend.dev and only to your own
+    Resend account email. To email teammates you must verify a domain (SPF + DKIM DNS records).
+  * Free plan: 100 emails/day, 3,000/month. Default API rate limit 5 requests/second (older docs say 2).
+  * An Idempotency-Key header makes a retried request send only once. Attachments max 40 MB after base64.
+  * delivered@resend.dev, bounced@resend.dev, complained@resend.dev are safe test recipients.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import hashlib
+import html as _html
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+
+import httpx
+
+RESEND_URL = "https://api.resend.com/emails"
+SANDBOX_SENDER = "onboarding@resend.dev"
+
+
+class MailerError(RuntimeError):
+    pass
+
+
+@dataclass
+class MailConfig:
+    api_key: str
+    from_address: str = f"CommonThread <{SANDBOX_SENDER}>"
+    reply_to: str | None = None
+    sandbox_recipients: set[str] = field(default_factory=set)   # your Resend account email(s), while unverified
+    hourly_cap_per_session: int = 20
+
+    @property
+    def sandbox(self) -> bool:
+        return self.from_address.lower().rstrip("> ").endswith("@resend.dev")
+
+
+class ResendMailer:
+    def __init__(self, cfg: MailConfig, *, transport: httpx.AsyncBaseTransport | None = None,
+                 max_retries: int = 3, backoff_base: float = 1.0) -> None:
+        if not cfg.api_key:
+            raise MailerError("No Resend API key. Set RESEND_API_KEY.")
+        self.cfg, self.max_retries, self.backoff_base = cfg, max_retries, backoff_base
+        self._http = httpx.AsyncClient(timeout=30, transport=transport,
+                                       headers={"Authorization": f"Bearer {cfg.api_key}"})
+
+    async def aclose(self) -> None:
+        await self._http.aclose()
+
+    def check_recipient(self, to: str) -> None:
+        if self.cfg.sandbox and not (to.lower() in {e.lower() for e in self.cfg.sandbox_recipients}
+                                     or to.lower().endswith("@resend.dev")):
+            raise MailerError(
+                f"Cannot email {to}: the sender is still Resend's test address, which only delivers to your own "
+                "Resend account email. Verify a domain you own in Resend and set EMAIL_FROM to an address on it.")
+
+    async def send(self, *, to: str, subject: str, html: str, text: str, idempotency_key: str,
+                   attachments: list[dict] | None = None) -> str:
+        self.check_recipient(to)
+        body: dict = {"from": self.cfg.from_address, "to": [to], "subject": subject, "html": html, "text": text}
+        if self.cfg.reply_to:
+            body["reply_to"] = self.cfg.reply_to
+        if attachments:
+            body["attachments"] = attachments
+        last = ""
+        for attempt in range(self.max_retries + 1):
+            try:
+                r = await self._http.post(RESEND_URL, json=body, headers={"Idempotency-Key": idempotency_key})
+            except (httpx.TimeoutException, httpx.TransportError) as exc:
+                last = repr(exc)
+                await asyncio.sleep(self.backoff_base * 2 ** attempt)
+                continue
+            if r.status_code == 429 or r.status_code >= 500:
+                last = f"{r.status_code} {r.text[:160]}"
+                try:
+                    wait = min(float(r.headers.get("retry-after", "")), 30.0)
+                except ValueError:
+                    wait = self.backoff_base * 2 ** attempt
+                await asyncio.sleep(wait)
+                continue
+            if r.status_code >= 400:
+                raise MailerError(f"Resend rejected the email ({r.status_code}): {r.text[:300]}")
+            return r.json().get("id", "")
+        raise MailerError(f"Resend unavailable after {self.max_retries + 1} attempts: {last}")
+
+
+# ------------------------------------------------------------------ rendering
+_T = {
+    "en": {"subject": "Your report from “{title}”", "hi": "Hi {name},",
+           "intro": "Here is your {template} from “{title}”, built from what your team said in the meeting.",
+           "flag": "Needs your check", "passed": "Checked against the meeting transcript.",
+           "passed_with_flags": "Checked against the transcript. Some items need your review.",
+           "unverified": "Not fully verified. Treat this as a draft.",
+           "open": "Open in CommonThread", "attach": "A Markdown copy is attached.",
+           "why": "You are receiving this because {host} listed you as a participant. If that is a mistake, reply to this email.",
+           "ai": "This report was generated by AI from the meeting transcript. Check anything important."},
+    "es": {"subject": "Tu informe de “{title}”", "hi": "Hola, {name}:",
+           "intro": "Aquí está tu {template} de “{title}”, hecho a partir de lo que dijo tu equipo en la reunión.",
+           "flag": "Requiere revisión", "passed": "Verificado con la transcripción de la reunión.",
+           "passed_with_flags": "Verificado con la transcripción. Algunos puntos requieren tu revisión.",
+           "unverified": "No verificado por completo. Trátalo como un borrador.",
+           "open": "Abrir en CommonThread", "attach": "Se adjunta una copia en Markdown.",
+           "why": "Recibes esto porque {host} te indicó como participante. Si es un error, responde a este correo.",
+           "ai": "Este informe fue generado por IA a partir de la transcripción. Revisa lo importante."},
+    "pt": {"subject": "Seu relatório de “{title}”", "hi": "Olá, {name},",
+           "intro": "Aqui está o seu {template} de “{title}”, feito a partir do que sua equipe disse na reunião.",
+           "flag": "Precisa de revisão", "passed": "Verificado com a transcrição da reunião.",
+           "passed_with_flags": "Verificado com a transcrição. Alguns itens precisam da sua revisão.",
+           "unverified": "Não totalmente verificado. Trate como rascunho.",
+           "open": "Abrir no CommonThread", "attach": "Uma cópia em Markdown está anexada.",
+           "why": "Você recebeu isto porque {host} o(a) listou como participante. Se foi um engano, responda a este e-mail.",
+           "ai": "Este relatório foi gerado por IA a partir da transcrição. Confira o que for importante."},
+}
+
+
+def _one_line(s: str) -> str:
+    return " ".join((s or "").split())
+
+
+def report_markdown(title: str, template: str, sections: list[dict]) -> str:
+    out = [f"# {template}: {title}", ""]
+    for s in sections:
+        out += [f"## {s['title']}", s["content"], ""]
+    return "\n".join(out)
+
+
+def render_report_email(*, session_title: str, host_name: str, member_name: str, template_name: str,
+                        language: str, sections: list[dict], verification_status: str | None,
+                        open_url: str | None) -> tuple[str, str, str, str]:
+    """-> (subject, html, text, markdown). Every value that came from a transcript is escaped."""
+    t = _T.get(language.split("-")[0], _T["en"])
+    title = _one_line(session_title) or "your meeting"
+    subject = t["subject"].format(title=title)[:200]
+    status = {"passed": t["passed"], "passed_with_flags": t["passed_with_flags"]}.get(verification_status or "", t["unverified"])
+    e = _html.escape
+    lines_txt = [t["hi"].format(name=member_name), "", t["intro"].format(template=template_name, title=title), "", status, ""]
+    blocks = []
+    for s in sections:
+        flagged = s.get("status") == "flagged"
+        lines_txt += [f"{s['title']}" + (f"  [{t['flag']}]" if flagged else ""), s["content"], ""]
+        blocks.append(
+            f'<h3 style="margin:20px 0 4px;font-size:16px">{e(s["title"])}'
+            + (f' <span style="background:#fff3cd;border-radius:4px;padding:1px 6px;font-size:12px">{e(t["flag"])}</span>' if flagged else "")
+            + f'</h3><p style="margin:0;white-space:pre-wrap">{e(s["content"])}</p>')
+    if open_url:
+        lines_txt += [f"{t['open']}: {open_url}", ""]
+    lines_txt += [t["attach"], "", t["ai"], t["why"].format(host=host_name)]
+    button = (f'<p style="margin:24px 0"><a href="{e(open_url, quote=True)}" style="background:#111;color:#fff;padding:10px 16px;'
+              f'border-radius:6px;text-decoration:none">{e(t["open"])}</a></p>') if open_url else ""
+    html = (f'<!doctype html><html lang="{e(language)}"><body style="font-family:system-ui,Arial,sans-serif;'
+            f'max-width:600px;margin:0 auto;padding:16px;color:#111;line-height:1.5">'
+            f'<p>{e(t["hi"].format(name=member_name))}</p><p>{e(t["intro"].format(template=template_name, title=title))}</p>'
+            f'<p style="color:#555">{e(status)}</p>{"".join(blocks)}{button}'
+            f'<hr style="margin:28px 0;border:none;border-top:1px solid #ddd">'
+            f'<p style="color:#666;font-size:12px">{e(t["ai"])}<br>{e(t["why"].format(host=host_name))}<br>{e(t["attach"])}</p>'
+            f'</body></html>')
+    return subject, html, "\n".join(lines_txt), report_markdown(title, template_name, sections)
+
+
+def attachment(filename: str, content: str) -> dict:
+    return {"filename": filename, "content": base64.b64encode(content.encode("utf-8")).decode("ascii")}
+
+
+def idempotency_key(report_id: str, updated_at: str, to_email: str, nonce: str = "") -> str:
+    """Same report + same version + same recipient = same key, so a double click sends once.
+    Editing the report changes updated_at, so the edited version can be sent again."""
+    return "rep-" + hashlib.sha256(f"{report_id}|{updated_at}|{to_email.lower()}|{nonce}".encode()).hexdigest()[:40]
+
+
+async def deliver_report(store, mailer: ResendMailer, report_id: str, *, requested_by: str, app_url: str,
+                         nonce: str = "", now: datetime | None = None) -> dict:
+    """Sends one report to the person it is for. `requested_by` is the signed-in user's id, checked here."""
+    b = await store.get_report_bundle(report_id)
+    report, member, session, host = b["report"], b["member"], b["session"], b["host"]
+    if requested_by not in (session["owner_id"], member.get("user_id")):
+        raise PermissionError("Only the host or the person the report is for can send it.")
+    to = (member.get("email") or "").strip().lower()
+    if not to:
+        raise MailerError(f"{member['name']} has no email address on this meeting.")
+    mailer.check_recipient(to)
+    now = now or datetime.now(timezone.utc)
+    since = (now - timedelta(hours=1)).isoformat()
+    if await store.count_deliveries_since(session["id"], since) >= mailer.cfg.hourly_cap_per_session:
+        raise MailerError("Too many report emails for this meeting in the last hour. Try again later.")
+
+    key = idempotency_key(report_id, report["updated_at"], to, nonce)
+    delivery = await store.create_delivery(session["id"], report_id, to, key)
+    if delivery is None:
+        return {"status": "duplicate", "to": to}                       # this exact version was already sent or queued
+    subject, html, text, md = render_report_email(
+        session_title=session.get("title") or "", host_name=host.get("display_name") or host.get("email") or "the host",
+        member_name=member["name"], template_name=report["template_name"], language=report["output_language"],
+        sections=report["content"].get("sections", []),
+        verification_status=(report.get("verification") or {}).get("status"),
+        open_url=f"{app_url.rstrip('/')}/sessions/{session['id']}/reports/{report_id}")
+    try:
+        message_id = await mailer.send(to=to, subject=subject, html=html, text=text, idempotency_key=key,
+                                       attachments=[attachment(f"{report['template_name']}.md", md)])
+    except MailerError as exc:
+        await store.mark_delivery(delivery["id"], "failed", error=str(exc)[:500])
+        raise
+    await store.mark_delivery(delivery["id"], "sent", provider_id=message_id)
+    return {"status": "sent", "to": to, "message_id": message_id}

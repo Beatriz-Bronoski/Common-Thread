@@ -1,0 +1,347 @@
+{
+  "schema_version": "1.0",
+  "session_id": "ct_session_002",
+  "project_intelligence": {
+    "project_state": {
+      "project_name": null,
+      "problem": null,
+      "solution": null,
+      "target_users": [],
+      "current_scope": [
+        "one shared device captures the room",
+        "live translation",
+        "captions interface"
+      ],
+      "completed": [],
+      "in_progress": [
+        "audio capture",
+        "captions interface"
+      ],
+      "planned": [
+        "live translation"
+      ],
+      "removed": [],
+      "evidence": [
+        "utt_001",
+        "utt_003",
+        "utt_005"
+      ]
+    },
+    "work_allocation": {
+      "tasks": [
+        {
+          "task_id": "task_001",
+          "task": "Own the audio capture",
+          "owner": "Yash",
+          "owner_participant_id": "speaker_001",
+          "status": "planned",
+          "certainty": "confirmed",
+          "deadline": null,
+          "dependencies": [],
+          "fact_ids": [
+            "fact_002"
+          ],
+          "evidence": [
+            "utt_003"
+          ]
+        },
+        {
+          "task_id": "task_002",
+          "task": "Build the captions interface",
+          "owner": "Carlos",
+          "owner_participant_id": "speaker_003",
+          "status": "planned",
+          "certainty": "confirmed",
+          "deadline": null,
+          "dependencies": [],
+          "fact_ids": [
+            "fact_003"
+          ],
+          "evidence": [
+            "utt_004",
+            "utt_005"
+          ]
+        }
+      ]
+    },
+    "blockers": [
+      {
+        "blocker_id": "blocker_001",
+        "description": "Translation delay may be too high for the demo.",
+        "affected_area": "live_translation",
+        "owner": null,
+        "status": "open",
+        "certainty": "uncertain",
+        "evidence": [
+          "utt_007"
+        ]
+      }
+    ],
+    "technical_state": {
+      "technologies": [],
+      "architecture_decisions": [
+        {
+          "decision": "Use one shared device to capture the room.",
+          "reason": null,
+          "certainty": "confirmed",
+          "evidence": [
+            "utt_003"
+          ]
+        }
+      ],
+      "integrations": [],
+      "technical_dependencies": []
+    },
+    "changes": [],
+    "knowledge_gaps": [
+      {
+        "gap_id": "gap_001",
+        "topic": "Streaming microphone audio over WebSocket",
+        "why_needed": null,
+        "priority": "medium",
+        "status": "open",
+        "evidence": [
+          "utt_008"
+        ]
+      }
+    ],
+    "startup_context": null,
+    "pitch_context": null
+  },
+  "facts": [
+    {
+      "fact_id": "fact_001",
+      "type": "decision",
+      "text": "One shared device captures the room.",
+      "owner": null,
+      "owner_participant_id": null,
+      "deadline": null,
+      "certainty": "confirmed",
+      "evidence": [
+        "utt_003"
+      ]
+    },
+    {
+      "fact_id": "fact_002",
+      "type": "assignment",
+      "text": "Yash owns the audio capture.",
+      "owner": "Yash",
+      "owner_participant_id": "speaker_001",
+      "deadline": null,
+      "certainty": "confirmed",
+      "evidence": [
+        "utt_003"
+      ]
+    },
+    {
+      "fact_id": "fact_003",
+      "type": "assignment",
+      "text": "Carlos builds the captions interface.",
+      "owner": "Carlos",
+      "owner_participant_id": "speaker_003",
+      "deadline": null,
+      "certainty": "confirmed",
+      "evidence": [
+        "utt_004",
+        "utt_005"
+      ]
+    },
+    {
+      "fact_id": "fact_004",
+      "type": "open_question",
+      "text": "The deadline has not been decided.",
+      "owner": null,
+      "owner_participant_id": null,
+      "deadline": null,
+      "certainty": "confirmed",
+      "evidence": [
+        "utt_006"
+      ]
+    },
+    {
+      "fact_id": "fact_005",
+      "type": "proposal",
+      "text": "Build the live translation first.",
+      "owner": "Yash",
+      "owner_participant_id": "speaker_001",
+      "deadline": null,
+      "certainty": "uncertain",
+      "evidence": [
+        "utt_001",
+        "utt_002"
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "report_id": "report_001",
+      "template_id": "tpl_product_brief",
+      "template_name": "Product Brief",
+      "for_participant_id": "speaker_001",
+      "output_language": "en",
+      "stale": false,
+      "sections": [
+        {
+          "title": "Agreed features",
+          "content": "One shared device captures the room. A captions interface will be built.",
+          "status": "supported",
+          "fact_ids": [
+            "fact_001",
+            "fact_003"
+          ],
+          "evidence": [
+            "utt_003",
+            "utt_004",
+            "utt_005"
+          ]
+        },
+        {
+          "title": "Next steps",
+          "content": "Yash owns audio capture. Carlos builds the captions interface.",
+          "status": "supported",
+          "fact_ids": [
+            "fact_002",
+            "fact_003"
+          ],
+          "evidence": [
+            "utt_003",
+            "utt_004",
+            "utt_005"
+          ]
+        },
+        {
+          "title": "Constraints",
+          "content": "Not discussed.",
+          "status": "not_discussed",
+          "fact_ids": [],
+          "evidence": []
+        },
+        {
+          "title": "Open questions",
+          "content": "The deadline has not been decided.",
+          "status": "supported",
+          "fact_ids": [
+            "fact_004"
+          ],
+          "evidence": [
+            "utt_006"
+          ]
+        }
+      ],
+      "verification": {
+        "status": "passed",
+        "checked_at": "2026-09-20T10:13:20Z",
+        "repair_passes": 0,
+        "issues": []
+      }
+    },
+    {
+      "report_id": "report_002",
+      "template_id": "tpl_project_update_pt",
+      "template_name": "Atualização do projeto",
+      "for_participant_id": "speaker_003",
+      "output_language": "pt",
+      "stale": false,
+      "sections": [
+        {
+          "title": "Decisões",
+          "content": "Um dispositivo compartilhado captura a sala.",
+          "status": "supported",
+          "fact_ids": [
+            "fact_001"
+          ],
+          "evidence": [
+            "utt_003"
+          ]
+        },
+        {
+          "title": "Responsáveis",
+          "content": "Yash: captura de áudio. Carlos: interface das legendas.",
+          "status": "supported",
+          "fact_ids": [
+            "fact_002",
+            "fact_003"
+          ],
+          "evidence": [
+            "utt_003",
+            "utt_004",
+            "utt_005"
+          ]
+        },
+        {
+          "title": "Riscos",
+          "content": "O atraso da tradução pode ser alto demais para a demonstração (mencionado como possibilidade).",
+          "status": "flagged",
+          "fact_ids": [],
+          "evidence": [
+            "utt_007"
+          ]
+        },
+        {
+          "title": "Prazos",
+          "content": "Não discutido.",
+          "status": "not_discussed",
+          "fact_ids": [],
+          "evidence": []
+        }
+      ],
+      "verification": {
+        "status": "passed_with_flags",
+        "checked_at": "2026-09-20T10:13:24Z",
+        "repair_passes": 1,
+        "issues": [
+          {
+            "section_title": "Riscos",
+            "problem": "unsupported_claim",
+            "note": "Team called this a possibility, not a confirmed risk. Wording softened once; still shown as flagged for the user."
+          }
+        ]
+      }
+    }
+  ],
+  "evidence_index": {
+    "task_001": [
+      "utt_003"
+    ],
+    "task_002": [
+      "utt_004",
+      "utt_005"
+    ],
+    "blocker_001": [
+      "utt_007"
+    ],
+    "gap_001": [
+      "utt_008"
+    ],
+    "fact_001": [
+      "utt_003"
+    ],
+    "fact_002": [
+      "utt_003"
+    ],
+    "fact_003": [
+      "utt_004",
+      "utt_005"
+    ],
+    "fact_004": [
+      "utt_006"
+    ],
+    "fact_005": [
+      "utt_001",
+      "utt_002"
+    ]
+  },
+  "generation_metadata": {
+    "source": "finalized_transcript",
+    "generated_at": "2026-09-20T10:13:30Z",
+    "status": "complete",
+    "stages": {
+      "fact_extractor": "ok",
+      "template_writer": "ok",
+      "verifier": "ok"
+    },
+    "notes": [
+      "utt_008 has low speaker confidence; attribution left as uncertain"
+    ]
+  }
+}

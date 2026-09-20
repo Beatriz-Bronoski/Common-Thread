@@ -1,0 +1,5 @@
+[
+  {"participant_id": "speaker_001", "name": "Ana",   "preferred_language": "pt"},
+  {"participant_id": "speaker_002", "name": "Yash",  "preferred_language": "en"},
+  {"participant_id": "speaker_003", "name": "Lily",  "preferred_language": "en"}
+]

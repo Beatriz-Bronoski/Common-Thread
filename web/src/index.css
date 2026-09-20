@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-mist: var(--mist);
+  --color-surface: var(--surface);
+  --color-hover: var(--hover);
+  --color-track: var(--track);
+  --color-scrim: var(--scrim);
+  --color-orb: var(--orb);
+  --color-sky: var(--sky);
+  --color-sky-ink: var(--sky-ink);
+  --color-wave: var(--wave);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-hair: var(--hair);
+  --color-rec: var(--rec);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+}
+
+/*
+ * Palette: Graphite #212121, Deep blue #00447c, Teal #0b7b9e, on a soft off-white. Light is the default; dark is available
+ * (prototype panel, or data-theme="dark"). Bubbles use the same two colors in both.
+ */
+:root {
+  --c1: #212121;
+  --c2: #00447c;
+  --c3: #0b7b9e;
+  color-scheme: light;
+
+  --mist: color-mix(in srgb, var(--c2) 2%, #fbfbf9);
+  --surface: #ffffff;
+  --hover: color-mix(in srgb, var(--c2) 7%, #fff);
+  --track: color-mix(in srgb, var(--c2) 14%, #fff);
+  --hair: color-mix(in srgb, var(--c2) 16%, #fff);
+  --ink: var(--c1);
+  --quiet: color-mix(in srgb, var(--c1) 70%, #fff);
+  --sky: var(--c2);
+  --sky-ink: #ffffff;
+  --wave: var(--c2);
+  --halo: var(--c3);
+  --scrim: rgb(33 33 33 / 0.42);
+  --ok: var(--c3);
+  --rec: var(--c1);
+  --warn: var(--c1);
+
+  --orb-hi: color-mix(in srgb, var(--c2) 88%, #fff);
+  --orb: var(--c2);
+  --orb-edge: color-mix(in srgb, var(--c2) 82%, var(--c1));
+  --alt-hi: color-mix(in srgb, var(--c3) 90%, #fff);
+  --alt: var(--c3);
+  --alt-edge: color-mix(in srgb, var(--c3) 78%, var(--c1));
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mist: var(--c1);
+  --surface: color-mix(in srgb, #fff 7%, var(--c1));
+  --hover: color-mix(in srgb, #fff 11%, var(--c1));
+  --track: color-mix(in srgb, #fff 18%, var(--c1));
+  --hair: color-mix(in srgb, #fff 17%, var(--c1));
+  --ink: #ffffff;
+  --quiet: color-mix(in srgb, #fff 68%, var(--c1));
+  --sky: var(--c3);
+  --wave: color-mix(in srgb, var(--c3) 60%, #fff);
+  --halo: color-mix(in srgb, var(--c3) 60%, #fff);
+  --scrim: rgb(0 0 0 / 0.62);
+  --ok: color-mix(in srgb, var(--c3) 50%, #fff);
+  --rec: #ffffff;
+  --warn: #ffffff;
+}
+
+/* Keep content clear of phone system bars (the page draws edge to edge). */
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); height: 100%; }
+body { margin: 0; height: 100%; background: var(--mist); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+#root { height: 100%; }
+::selection { background: color-mix(in srgb, var(--c3) 45%, transparent); }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; border-radius: 12px; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Bubbles: flat gradient, a hairline edge and a soft shadow. Depth without gloss. */
+.orb {
+  color: #fff;
+  background: linear-gradient(155deg, var(--orb-hi) 0%, var(--orb) 55%, var(--orb-edge) 130%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--orb-edge) 60%, transparent),
+              0 1px 2px rgb(0 0 0 / .10), 0 10px 22px -12px color-mix(in srgb, var(--orb) 65%, transparent);
+}
+.orb-alt { --orb-hi: var(--alt-hi); --orb: var(--alt); --orb-edge: var(--alt-edge); }
+.bubble-name { font-weight: 600; letter-spacing: -0.005em; text-shadow: 0 1px 1px rgb(0 0 0 / .18); }
+
+/* Active speaker: a quiet halo around the bubble. The bubble itself never changes size. */
+.halo { position: absolute; inset: -6px; border-radius: 9999px; pointer-events: none;
+        box-shadow: 0 0 0 2px var(--halo), 0 0 0 7px color-mix(in srgb, var(--halo) 22%, transparent); animation: halo 1.8s ease-in-out infinite; }
+@keyframes halo { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* The one control that becomes a circle, then a bar, then a circle again. */
+.control { position: relative; height: 64px; overflow: hidden; border-radius: 9999px;
+           transition: width 460ms cubic-bezier(.4, 0, .2, 1), background-color 320ms ease, border-color 320ms ease, box-shadow 320ms ease; }
+.control > .layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                    transition: opacity 220ms ease; opacity: 0; pointer-events: none; }
+.control > .layer[data-on="true"] { opacity: 1; pointer-events: auto; transition-delay: 160ms; }
+
+.enter { animation: enter 520ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.pop { animation: pop 380ms cubic-bezier(.2, 1.2, .4, 1) both; }
+.blink { animation: blink 1.4s ease-in-out infinite; }
+.rise { animation: rise 320ms ease-out both; }
+.spin { animation: spin 900ms linear infinite; }
+.flash { animation: flash 2.4s ease-out both; }
+@keyframes enter { from { transform: translateY(10px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes blink { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes rise { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes flash { 0%, 55% { background: color-mix(in srgb, var(--c3) 16%, transparent); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+                           transition-duration: .001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+  .halo { animation: none; }
+}

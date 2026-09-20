@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+pgserver>=0.1        # real Postgres for the row-level-security tests
+psycopg[binary]>=3.1

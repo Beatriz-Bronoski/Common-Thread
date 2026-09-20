@@ -1,0 +1,394 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commonthread.example/schemas/person2_input.schema.json",
+  "title": "CommonThread: finalized session (Person 1 -> Person 2)",
+  "description": "The single finalized object Person 1 (1A assembles, 1B contributes translations) hands to Person 2. Person 2 extracts ONLY from transcript[].original_text and confirmed speaker attribution. Translations and live captions are context and evidence, never a source of facts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "session",
+    "participants",
+    "transcript",
+    "meeting_metadata",
+    "finalization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "session": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ended_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "same_language",
+            "multilingual"
+          ]
+        },
+        "primary_language": {
+          "type": "string",
+          "description": "BCP-47 code, e.g. en"
+        },
+        "languages_detected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "session_id",
+        "started_at",
+        "ended_at",
+        "mode",
+        "primary_language",
+        "languages_detected"
+      ]
+    },
+    "participants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "participant_id": {
+            "type": "string",
+            "pattern": "^speaker_\\d{3}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "preferred_language": {
+            "type": "string"
+          },
+          "voice_profile_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "participant_id",
+          "name",
+          "preferred_language"
+        ]
+      },
+      "minItems": 1
+    },
+    "transcript": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "utterance_id": {
+            "$ref": "#/$defs/utteranceId"
+          },
+          "participant_id": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/participantId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when the speaker is unknown"
+          },
+          "speaker_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "end_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "language": {
+            "type": "string"
+          },
+          "original_text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "speaker_confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "transcription_confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "attribution_status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "corrected",
+              "uncertain",
+              "unknown"
+            ]
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "translation_id": {
+                  "type": "string"
+                },
+                "target_language": {
+                  "type": "string"
+                },
+                "translated_text": {
+                  "type": "string"
+                },
+                "translation_confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "name_or_term",
+                          "number",
+                          "meaning_drift",
+                          "other"
+                        ]
+                      },
+                      "note": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "type",
+                      "note"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "translation_id",
+                "target_language",
+                "translated_text"
+              ]
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "audio_reference": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "audio_reference"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "utterance_id",
+          "participant_id",
+          "start_seconds",
+          "end_seconds",
+          "language",
+          "original_text",
+          "attribution_status",
+          "translations",
+          "evidence"
+        ]
+      },
+      "minItems": 1
+    },
+    "live_captions_heard": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "line_id": {
+            "type": "string"
+          },
+          "target_language": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "received_seconds": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "line_id",
+          "target_language",
+          "text",
+          "received_seconds"
+        ]
+      },
+      "description": "OPTIONAL. What the listener actually saw/heard live. Evidence only; not aligned to utterances. Person 2 must not extract facts from it."
+    },
+    "meeting_metadata": {
+      "type": "object",
+      "properties": {
+        "recording_available": {
+          "type": "boolean"
+        },
+        "recording_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "speaker_corrections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "utterance_id": {
+                "$ref": "#/$defs/utteranceId"
+              },
+              "from_participant_id": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/participantId"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "to_participant_id": {
+                "$ref": "#/$defs/participantId"
+              },
+              "corrected_by": {
+                "$ref": "#/$defs/participantId"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "utterance_id",
+              "from_participant_id",
+              "to_participant_id",
+              "corrected_by"
+            ]
+          }
+        },
+        "uncertain_segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "utterance_id": {
+                "$ref": "#/$defs/utteranceId"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "utterance_id",
+              "reason"
+            ]
+          }
+        },
+        "capture_gaps": {
+          "type": "array",
+          "description": "OPTIONAL. Stretches where speech-to-text was interrupted or unavailable (audio may still be recorded). Absence of speech in these spans does not mean silence.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start_seconds",
+              "end_seconds",
+              "reason"
+            ],
+            "properties": {
+              "start_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "end_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "recording_available",
+        "recording_reference",
+        "speaker_corrections",
+        "uncertain_segments"
+      ]
+    },
+    "finalization": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "finalized"
+          ]
+        },
+        "finalized_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "finalized_at"
+      ]
+    }
+  },
+  "$defs": {
+    "utteranceId": {
+      "type": "string",
+      "pattern": "^utt_\\d{3,}$"
+    },
+    "participantId": {
+      "type": "string",
+      "pattern": "^speaker_\\d{3}$"
+    }
+  }
+}

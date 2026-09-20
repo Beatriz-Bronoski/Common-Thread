@@ -1,0 +1,255 @@
+{
+  "schema_version": "1.0",
+  "session": {
+    "session_id": "ct_session_002",
+    "started_at": "2026-09-20T10:00:00Z",
+    "ended_at": "2026-09-20T10:12:41Z",
+    "mode": "multilingual",
+    "primary_language": "en",
+    "languages_detected": [
+      "en",
+      "pt"
+    ]
+  },
+  "participants": [
+    {
+      "participant_id": "speaker_001",
+      "name": "Yash",
+      "preferred_language": "en",
+      "voice_profile_id": "vp_001"
+    },
+    {
+      "participant_id": "speaker_002",
+      "name": "Lily",
+      "preferred_language": "en",
+      "voice_profile_id": "vp_002"
+    },
+    {
+      "participant_id": "speaker_003",
+      "name": "Carlos",
+      "preferred_language": "pt",
+      "voice_profile_id": "vp_003"
+    }
+  ],
+  "transcript": [
+    {
+      "utterance_id": "utt_001",
+      "participant_id": "speaker_001",
+      "speaker_name": "Yash",
+      "start_seconds": 2.41,
+      "end_seconds": 7.82,
+      "language": "en",
+      "original_text": "I think we should build the live translation first.",
+      "speaker_confidence": 0.94,
+      "transcription_confidence": 0.97,
+      "attribution_status": "confirmed",
+      "translations": [
+        {
+          "translation_id": "tr_001_001",
+          "target_language": "pt",
+          "translated_text": "Acho que devemos construir a tradução ao vivo primeiro.",
+          "translation_confidence": 0.95,
+          "flags": []
+        }
+      ],
+      "evidence": {
+        "audio_reference": "audio://ct_session_002/2.41-7.82"
+      }
+    },
+    {
+      "utterance_id": "utt_002",
+      "participant_id": "speaker_003",
+      "speaker_name": "Carlos",
+      "start_seconds": 8.1,
+      "end_seconds": 13.42,
+      "language": "pt",
+      "original_text": "Eu concordo. Acho que devemos testar primeiro.",
+      "speaker_confidence": 0.92,
+      "transcription_confidence": 0.95,
+      "attribution_status": "confirmed",
+      "translations": [
+        {
+          "translation_id": "tr_002_001",
+          "target_language": "en",
+          "translated_text": "I agree. I think we should test it first.",
+          "translation_confidence": 0.94,
+          "flags": []
+        }
+      ],
+      "evidence": {
+        "audio_reference": "audio://ct_session_002/8.10-13.42"
+      }
+    },
+    {
+      "utterance_id": "utt_003",
+      "participant_id": "speaker_002",
+      "speaker_name": "Lily",
+      "start_seconds": 15.0,
+      "end_seconds": 23.6,
+      "language": "en",
+      "original_text": "Okay, decision: one shared device captures the room. Yash, you own the audio capture.",
+      "speaker_confidence": 0.9,
+      "transcription_confidence": 0.96,
+      "attribution_status": "corrected",
+      "translations": [
+        {
+          "translation_id": "tr_003_001",
+          "target_language": "pt",
+          "translated_text": "Certo, decisão: um dispositivo compartilhado captura a sala. Yash, você é responsável pela captura de áudio.",
+          "translation_confidence": 0.93,
+          "flags": []
+        }
+      ],
+      "evidence": {
+        "audio_reference": "audio://ct_session_002/15.00-23.60"
+      }
+    },
+    {
+      "utterance_id": "utt_004",
+      "participant_id": "speaker_003",
+      "speaker_name": "Carlos",
+      "start_seconds": 25.1,
+      "end_seconds": 30.4,
+      "language": "pt",
+      "original_text": "Eu posso fazer a interface das legendas.",
+      "speaker_confidence": 0.91,
+      "transcription_confidence": 0.94,
+      "attribution_status": "confirmed",
+      "translations": [
+        {
+          "translation_id": "tr_004_001",
+          "target_language": "en",
+          "translated_text": "I can build the captions interface.",
+          "translation_confidence": 0.92,
+          "flags": []
+        }
+      ],
+      "evidence": {
+        "audio_reference": "audio://ct_session_002/25.10-30.40"
+      }
+    },
+    {
+      "utterance_id": "utt_005",
+      "participant_id": "speaker_002",
+      "speaker_name": "Lily",
+      "start_seconds": 31.0,
+      "end_seconds": 34.2,
+      "language": "en",
+      "original_text": "Great, Carlos takes the captions UI.",
+      "speaker_confidence": 0.93,
+      "transcription_confidence": 0.97,
+      "attribution_status": "confirmed",
+      "translations": [
+        {
+          "translation_id": "tr_005_001",
+          "target_language": "pt",
+          "translated_text": "Ótimo, o Carlos fica com a interface das legendas.",
+          "translation_confidence": 0.94,
+          "flags": []
+        }
+      ],
+      "evidence": {
+        "audio_reference": "audio://ct_session_002/31.00-34.20"
+      }
+    },
+    {
+      "utterance_id": "utt_006",
+      "participant_id": "speaker_001",
+      "speaker_name": "Yash",
+      "start_seconds": 36.0,
+      "end_seconds": 40.5,
+      "language": "en",
+      "original_text": "We haven't decided the deadline yet.",
+      "speaker_confidence": 0.95,
+      "transcription_confidence": 0.98,
+      "attribution_status": "confirmed",
+      "translations": [
+        {
+          "translation_id": "tr_006_001",
+          "target_language": "pt",
+          "translated_text": "Ainda não decidimos o prazo.",
+          "translation_confidence": 0.96,
+          "flags": []
+        }
+      ],
+      "evidence": {
+        "audio_reference": "audio://ct_session_002/36.00-40.50"
+      }
+    },
+    {
+      "utterance_id": "utt_007",
+      "participant_id": "speaker_001",
+      "speaker_name": "Yash",
+      "start_seconds": 42.0,
+      "end_seconds": 48.3,
+      "language": "en",
+      "original_text": "The translation delay might be too high for the demo.",
+      "speaker_confidence": 0.94,
+      "transcription_confidence": 0.97,
+      "attribution_status": "confirmed",
+      "translations": [
+        {
+          "translation_id": "tr_007_001",
+          "target_language": "pt",
+          "translated_text": "O atraso da tradução pode ser alto demais para a demonstração.",
+          "translation_confidence": 0.93,
+          "flags": [
+            {
+              "type": "meaning_drift",
+              "note": "'might be' rendered as 'pode ser'; acceptable, check tone"
+            }
+          ]
+        }
+      ],
+      "evidence": {
+        "audio_reference": "audio://ct_session_002/42.00-48.30"
+      }
+    },
+    {
+      "utterance_id": "utt_008",
+      "participant_id": "speaker_002",
+      "speaker_name": "Lily",
+      "start_seconds": 50.0,
+      "end_seconds": 56.1,
+      "language": "en",
+      "original_text": "I don't know how to stream mic audio over WebSocket yet.",
+      "speaker_confidence": 0.62,
+      "transcription_confidence": 0.96,
+      "attribution_status": "uncertain",
+      "translations": [],
+      "evidence": {
+        "audio_reference": "audio://ct_session_002/50.00-56.10"
+      }
+    }
+  ],
+  "live_captions_heard": [
+    {
+      "line_id": "c_0001",
+      "target_language": "pt",
+      "text": "Acho que devemos construir a tradução ao vivo primeiro.",
+      "received_seconds": 9.6
+    }
+  ],
+  "meeting_metadata": {
+    "recording_available": true,
+    "recording_reference": "recording://ct_session_002",
+    "speaker_corrections": [
+      {
+        "utterance_id": "utt_003",
+        "from_participant_id": "speaker_001",
+        "to_participant_id": "speaker_002",
+        "corrected_by": "speaker_002"
+      }
+    ],
+    "uncertain_segments": [
+      {
+        "utterance_id": "utt_008",
+        "reason": "Low speaker confidence; two people spoke close together"
+      }
+    ]
+  },
+  "finalization": {
+    "status": "finalized",
+    "finalized_at": "2026-09-20T10:12:45Z"
+  }
+}
