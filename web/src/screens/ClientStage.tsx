@@ -32,8 +32,8 @@ export function ClientStage() {
   const [highlight, setHighlight] = useState<string | null>(null)
   const live = meeting.phase === 'live'
   const lang = me?.language ?? 'en'
-  const translating = lang !== meeting.primaryLanguage
   const realAudio = service.capabilities.audio === 'real'
+  const translating = realAudio || lang !== meeting.primaryLanguage
   const speaker = meeting.participants.find((p) => p.id === meeting.speakingId)
   const people = meeting.participants.filter((p) => !p.isMe)
   const nameOf = (p: { isHost: boolean; name: string | null; label: string }) => (p.isHost ? 'Host' : p.name ?? p.label)
@@ -42,7 +42,7 @@ export function ClientStage() {
   // The one honest status line. Exactly one of these is true at a time, in this priority.
   const lastForeign = [...meeting.lines].reverse().find((l) => l.language !== lang)
   const captionPending = translating && !!lastForeign && !lastForeign.translations[lang]
-  const audioTrouble = realAudio && translating && ['degraded', 'down', 'unavailable'].includes(meeting.audio)
+  const audioTrouble = realAudio && translating && ['connecting', 'waiting', 'degraded', 'down', 'unavailable'].includes(meeting.audio)
   const status: Listen = useMemo(() => {
     if (meeting.connection === 'reconnecting') return 'reconnecting'
     if (meeting.connection === 'lost') return 'lost'
