@@ -1,5 +1,8 @@
 # CommonThread
 
+> Historical design reference, retained for context. It may describe planned or superseded behavior. For implemented architecture, current UI, integration scope and verification, use [the current architecture](../ARCHITECTURE.md), [README](../README.md) and [integration status](INTEGRATION_STATUS.md).
+
+
 **Different languages. Different skills. One shared conversation.**
 Updated project brief — September 19, 2026
 This brief supersedes the earlier online-and-in-person scope. CommonThread now focuses exclusively on in-person conversations. It describes the intended product and demo; implementation and performance still need validation.

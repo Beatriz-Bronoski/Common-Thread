@@ -1,5 +1,8 @@
 # CommonThread: platform architecture (sign-in, data, email)
 
+> Historical design reference, retained for context. It may describe planned or superseded behavior. For implemented architecture, current UI, integration scope and verification, use [the current architecture](../ARCHITECTURE.md), [README](../README.md) and [integration status](INTEGRATION_STATUS.md).
+
+
 Written September 19, 2026. Decision: **Supabase** (Postgres + Google sign-in + private file storage), **Resend** for email.
 
 ## 1. Why Supabase and not MongoDB

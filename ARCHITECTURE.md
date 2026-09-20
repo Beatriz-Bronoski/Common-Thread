@@ -1,6 +1,6 @@
 # CommonThread — current system architecture
 
-Status: integrated A1 + A2 prototype, September 20, 2026. This document describes implemented behavior; future work is explicitly identified.
+Status: integrated A1 + A2 + Person2 reporting prototype, September 20, 2026. Application baseline: `b21516d`. This document describes implemented behavior; future work is explicitly identified.
 
 ## Components and deployment
 
@@ -21,7 +21,11 @@ flowchart TD
     SPARK --> INTEL[Post-meeting intelligence and evidence validation]
     INTEL --> DB[Supabase Postgres and private recording storage]
     INTEL --> UI[Summary / downloadable reports]
-    DB -. Configured later .-> MAIL[Resend email delivery]
+    DB -->|Explicit participant report email action| MAIL[Resend: test sender configured]
+    H -->|After meeting: template file + language| UP[Person2 upload validation and section extraction]
+    UP -->|Section labels + finalized transcript| INTEL
+    INTEL --> PREVIEW[Markdown preview and download; no automatic email]
+    REC --> SOURCE[Full source JSON and Markdown transcript exports]
 ```
 
 The root multi-stage Dockerfile builds Vite assets and bundles Python plus the A2 Node runtime. FastAPI serves `web/dist` and `/api/*` from the same HTTPS origin. The frontend fetches `/api/config` in this deployment; that endpoint returns only the engine URL, Supabase URL and a validated publishable/anon key. Local development uses separate Vite and engine ports.
@@ -57,6 +61,9 @@ The root multi-stage Dockerfile builds Vite assets and bundles Python plus the A
 | `WS /api/sessions/{id}/audio` | Authenticated host PCM input |
 | `WS /api/sessions/{id}/listen` | Attendee translated PCM and audio status |
 | `POST /api/sessions/{id}/email` | Authorized report delivery; requires Resend configuration |
+| `GET /api/sessions/{id}/report-data` | Ended-room source export for owner or joined attendee |
+| `POST /api/sessions/{id}/reports/generate` | Owner-only template preview generation after transcript finalization |
+| `POST /api/sessions/{id}/reports/{rid}/send` | Retained owner-only API for cached report email; not exposed in current upload UI |
 | `GET /api/config` | Browser-safe hosted runtime configuration |
 | `GET /health` | Process health and presence of provider configuration |
 
@@ -64,7 +71,19 @@ The root multi-stage Dockerfile builds Vite assets and bundles Python plus the A
 
 `supabase/migrations/0001_init.sql` defines profiles, templates, sessions, session members, reports, email deliveries, row-level security and private recording storage. The deployed backend uses a server-side Supabase secret. Live meeting state is in memory; durable writes occur during finalization. Recording upload is attempted after the pipeline output is saved. A database/storage error can leave only the local copy, which free Render loses on restart.
 
-Meta handles source speech transcription and Spark text processing. OpenAI handles translated speech through A2. Deepgram is an optional standalone A2 experiment, not a dependency of the integrated capture path. Resend has code support but is not configured in the live deployment. SAM/SAM Audio is not used.
+Meta handles source speech transcription and Spark text processing. OpenAI handles translated speech through A2. Deepgram is an optional standalone A2 experiment, not a dependency of the integrated capture path. Resend is configured with its account-owner test sender/recipient restriction. A synthetic test was accepted by the provider; inbox receipt is unconfirmed. SAM/SAM Audio is not used.
+
+## Person2 report design and failure handling
+
+After the meeting ends, `meeting.py` writes `source_context.json` before AI summarization. The export endpoint reads the full in-memory transcript, not the bounded reconnect snapshot; JSON and Markdown remain available when the summary fails. Exports exclude listener emails, join tokens, provider credentials and recording paths.
+
+`ReportOptions.tsx` shows source downloads and a host-only upload builder. `template_upload.py` accepts PDF, DOCX, Markdown and UTF-8 TXT up to 2 MB. PDF parsing uses pypdf, at most 20 unencrypted pages; DOCX uses bounded ZIP/XML extraction. Word Heading styles and Markdown headings are used when present; otherwise text lines become section labels. Files must yield 1–12 labels of at most 100 characters. Empty, malformed, unsupported and scanned/image-only documents receive errors. There is no OCR, legacy DOC reader, exact-layout reproduction, filled Word output or PDF output.
+
+`report_options.py` bounds the JSON request to 2.8 MB and parses files off the async event loop. Only extracted section labels enter the template contract, labeled untrusted. The existing `IntelPipeline` extracts facts from the finalized session, writes sections, and verifies evidence with a repair path. Missing facts must remain not discussed; verification is not a correctness guarantee. One generation has a 120-second timeout, a per-room lock, cached results by template/language, and a five-attempt cap. No separate Gemini or SAM service is involved.
+
+A successful response contains Markdown, language, verification status and an ID. The UI displays **Your preview is ready**, shows the draft and offers download. Generation never sends email. The existing separate participant-email action uses persisted standard reports. A retained API can explicitly email a cached custom report to the host with an idempotency key, but the current upload UI does not offer that action.
+
+Standard finalization attempts Supabase report persistence and private recording upload. Custom previews are instead cached in memory and saved under `DATA_DIR/<meeting>/reports/<hash>.json`; they are not added to Supabase report rows. Uploaded original template bytes are not saved by this feature. Restarting the service loses room access and custom caches; free Render local files are ephemeral. Download source and preview artifacts before leaving. Failed AI generation leaves the transcript available.
 
 ## Limits and next design steps
 
@@ -73,4 +92,4 @@ Meta handles source speech transcription and Spark text processing. OpenAI handl
 - Free Render provides a small single instance; do not increase replica count without shared state, routing and durable audio/session design.
 - Restart/deployment loses active rooms and unpersisted audio. Reconnecting after a restart cannot restore that room.
 - Live shared-plan suggestions are currently demo UI only. A future analyzer must emit the typed plan events with transcript evidence and require explicit confirmation before treating a plan as agreed.
-- Complete Resend setup and verify report persistence/delivery before presenting email as operational.
+- Verify a sender domain before general team email delivery, and confirm real meeting report persistence and recipient inbox receipt.

@@ -10,6 +10,8 @@ The UI asks `service.capabilities` what is real, so it never claims more than th
 | Shared plan | **Scripted mock events** (`capabilities.plan = 'demo'`). Panel says "Demo data. No AI analysis is running" | **Not connected.** No engine emits plan events yet (`capabilities.plan = 'none'`) |
 | Summary + evidence links | Scripted, with real line ids from the script | Engine summary. Evidence ids are validated transcript line ids |
 | Email report | Simulated (`simulated: true`): UI says nothing was sent | Engine `/email`. "Everyone" is claimed only if the engine skipped nobody |
+| Source JSON / Markdown export | Not exposed by the mock service | Complete ended-room transcript; available without successful AI summary |
+| Uploaded template preview | Not exposed by the mock service | Host uploads PDF/DOCX/MD/TXT, generates via Spark, previews and downloads Markdown; no automatic email |
 | Connection state | "Simulate disconnect" in Demo controls | Reported by the WebSocket links (reconnecting / lost) |
 
 ## Plugging in Muse Spark for the shared plan (later)
@@ -28,4 +30,4 @@ Meta/OpenAI/Resend keys live only in `backend/.env` (server). The frontend reads
 ## Known limitations
 - Drag was tested with simulated pointer events (jsdom) and in headless Chromium at desktop and 390 px widths, not on a physical touch device or with a screen reader.
 - The real engine has no summary-failure event: "Try again" reconnects and refetches. The failure path is exercised by the mock.
-- Limited live checks succeeded for Meta, OpenAI, Supabase and Google, and the Docker app is deployed on Render. Real Resend delivery remains unconfigured/unverified. See the root README for current limitations.
+- Limited live checks succeeded for Meta, OpenAI, Supabase and Google, and the Docker app is deployed on Render. Resend is configured for the account-owner test recipient and accepted a synthetic test; inbox receipt and general team delivery remain unverified. See the root README for current limitations.

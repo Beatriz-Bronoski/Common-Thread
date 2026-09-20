@@ -1,5 +1,8 @@
 # CommonThread — Person 1A / 1B Handoff
 
+> Historical design reference, retained for context. It may describe planned or superseded behavior. For implemented architecture, current UI, integration scope and verification, use [the current architecture](../ARCHITECTURE.md), [README](../README.md) and [integration status](INTEGRATION_STATUS.md).
+
+
 **Person 1A: Capture and Record** · **Person 1B: Translate and Deliver**
 Written September 19, 2026. Based on vendor announcements and docs, not on our own tests. Section 8 lists what to verify on day one.
 
