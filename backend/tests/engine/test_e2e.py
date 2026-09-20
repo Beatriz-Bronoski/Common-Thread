@@ -155,9 +155,9 @@ def test_nobody_gets_in_without_the_right_credentials(tmp_path):
             assert (await st.http.post(f"/api/sessions/{mid}/email", headers={"authorization": "Bearer dev:mallory@example.com"})).status_code == 403
             assert (await st.http.post(f"/api/sessions/{mid}/email", headers={"x-join-token": "nope"})).status_code == 401
             assert (await st.http.post(f"/api/sessions/{mid}/email", headers=HOST)).status_code == 503                 # nothing to send yet
-            # one open meeting per host
+            # Unstarted rooms (including failed mic attempts) do not consume live capacity.
             assert (await st.http.post("/api/sessions", headers=HOST)).status_code == 200
-            assert (await st.http.post("/api/sessions", headers=HOST)).status_code == 409
+            assert (await st.http.post("/api/sessions", headers=HOST)).status_code == 200
             h = (await st.http.get("/health")).json()
             assert h["ok"] and h["transcription"] and h["spoken_translation"] and "key" not in json.dumps(h).lower()
             return True
