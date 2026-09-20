@@ -61,6 +61,15 @@ function setup(over: Partial<RealDeps> & { session?: any; routes?: Record<string
 beforeEach(() => { vi.useFakeTimers(); FakeSocket.all = [] })
 afterEach(() => vi.useRealTimers())
 
+it('unlocks attendee audio before waiting for the join request', async () => {
+  let finish!: (r: Response) => void
+  const t = setup({ fetch: vi.fn(() => new Promise<Response>(resolve => { finish = resolve })) as any })
+  const joining = t.service.joinMeeting({ code: 'K7PX42', email: 'carlos@x.com', language: 'es' })
+  expect(t.player.unlock).toHaveBeenCalledTimes(1)
+  finish(new Response(JSON.stringify({ meetingId: 'm1', phase: 'lobby', joinToken: 'jt-1' })))
+  await joining
+})
+
 describe('host', () => {
   const routes = { '/api/sessions': () => ({ meetingId: 'm1', code: 'K7PX42', joinUrl: 'https://app.test/?join=K7PX42' }) }
 

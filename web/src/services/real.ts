@@ -133,12 +133,14 @@ export function createRealService(cfg: RealConfig, deps: RealDeps = {}): Meeting
     },
 
     async joinMeeting({ code, email, language }: { code: string; email: string; language: Lang }) {
+      // Resume while still inside the join-button gesture, before the network await.
+      if (!player) {
+        try { player = (deps.createPlayer ?? (() => new PcmPlayer()))() } catch { player = null }
+      }
+      player?.unlock()
       const m = await api('/api/join', { method: 'POST', body: JSON.stringify({ code, email, language }) })
       role = 'client'
       joinToken = m.joinToken
-      if (!player) {
-        try { player = (deps.createPlayer ?? (() => new PcmPlayer()))() } catch { player = null } // created inside the tap that joined, so the browser lets it play
-      }
       return { meetingId: m.meetingId, phase: m.phase as Phase }
     },
 

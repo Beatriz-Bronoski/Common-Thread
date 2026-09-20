@@ -94,7 +94,7 @@ export function HostStage() {
   const showStatement = (id: string) => { setHighlight(id); setTranscript(true) }
 
   return (
-    <main className="relative flex h-full min-h-[640px] flex-col overflow-hidden">
+    <main className="host-stage relative flex h-full min-h-[640px] flex-col overflow-hidden">
       {namesOpen && <Dialog label="Speaker names" onClose={() => setNamesOpen(false)}>
         <section className="w-full max-w-sm rounded-[28px] bg-surface p-6">
           <h2 className="text-xl font-semibold">Speaker names</h2>
@@ -111,7 +111,7 @@ export function HostStage() {
           <Button onClick={() => setNamesOpen(false)}>Done</Button>
         </section>
       </Dialog>}
-      <header className="z-10 flex items-center justify-between px-4 pb-2 pt-5 sm:px-6">
+      <header className="z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pb-2 pt-5 sm:px-6">
         <Logo />
         {service.renameParticipant && <Button variant="quiet" onClick={() => setNamesOpen(true)}>Speaker names</Button>}
         {live && meeting.code && (
@@ -121,7 +121,14 @@ export function HostStage() {
         )}
       </header>
 
-      <div ref={areaRef} className="relative min-h-[360px] flex-1">
+      {!live && !ended && meeting.code && meeting.joinUrl && (
+        <section aria-label="Join this meeting" className="flex shrink-0 flex-col items-center gap-1 px-4 pt-4 sm:hidden">
+          <QRCodeSvg value={meeting.joinUrl} size={136} label="QR code to join the meeting" />
+          <CopyCode code={meeting.code} />
+        </section>
+      )}
+
+      <div ref={areaRef} className="host-orbit relative min-h-[360px] flex-1">
         <OrbitField participants={meeting.participants} speakingId={meeting.speakingId} primaryLanguage={meeting.primaryLanguage} area={area} entrance
           onRemove={(id) => void actions.remove(id)} />
 
@@ -155,7 +162,7 @@ export function HostStage() {
           </div>
 
           {/* Before the meeting starts: how people join, above the control, and the consent line below it. The control never moves. */}
-          <div className="absolute left-1/2 -translate-x-1/2 text-center transition-opacity duration-300" style={{ bottom: 'calc(50% + 48px)', opacity: control === 'idle' || control === 'connecting' ? 1 : 0, pointerEvents: control === 'idle' ? 'auto' : 'none' }} inert={control !== 'idle'}>
+          <div className="absolute left-1/2 hidden -translate-x-1/2 text-center transition-opacity duration-300 sm:block" style={{ bottom: 'calc(50% + 48px)', opacity: control === 'idle' || control === 'connecting' ? 1 : 0, pointerEvents: control === 'idle' ? 'auto' : 'none' }} inert={control !== 'idle'}>
             {meeting.code && meeting.joinUrl && (
               <div className="enter flex flex-col items-center" style={{ ['--i' as string]: 1 }}>
                 {qr >= 96 ? <QRCodeSvg value={meeting.joinUrl} size={qr} label="QR code to join the meeting" />
