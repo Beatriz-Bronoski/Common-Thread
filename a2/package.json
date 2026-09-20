@@ -7,9 +7,12 @@
   },
   "scripts": {
     "check": "node src/cli.js --check",
-    "transcribe": "node src/cli.js"
+    "transcribe": "node src/cli.js",
+    "translate": "node src/translate-cli.js",
+    "test": "node --test"
   },
   "dependencies": {
-    "@deepgram/sdk": "^5.3.0"
+    "@deepgram/sdk": "^5.3.0",
+    "ws": "^8.21.3"
   }
 }
