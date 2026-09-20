@@ -5,7 +5,7 @@ The UI asks `service.capabilities` what is real, so it never claims more than th
 | Feature | Demo (mock service) | Real service (`VITE_ENGINE_URL` set) |
 |---|---|---|
 | Host sign-in | **Demo.** No Google account. Labelled "Demo" on the landing page | Supabase Google sign-in (`capabilities.auth = 'google'`) |
-| Meetings, join by code/QR, participants, captions, translations | **Scripted** (`services/scenarios.ts`) | Engine WebSocket. Tested only against fakes in this sandbox |
+| Meetings, join by code/QR, participants, captions, translations | **Scripted** (`services/scenarios.ts`) | Engine WebSocket. Mock integration tests and limited live provider checks; full physical-device validation remains |
 | Translated audio | **Simulated.** Nothing plays; the mute switch says it only changes a label (`capabilities.audio = 'simulated'`) | Engine `/listen` audio. Mute really mutes (`setListenMuted`) |
 | Shared plan | **Scripted mock events** (`capabilities.plan = 'demo'`). Panel says "Demo data. No AI analysis is running" | **Not connected.** No engine emits plan events yet (`capabilities.plan = 'none'`) |
 | Summary + evidence links | Scripted, with real line ids from the script | Engine summary. Evidence ids are validated transcript line ids |
@@ -28,4 +28,4 @@ Meta/OpenAI/Resend keys live only in `backend/.env` (server). The frontend reads
 ## Known limitations
 - Drag was tested with simulated pointer events (jsdom) and in headless Chromium at desktop and 390 px widths, not on a physical touch device or with a screen reader.
 - The real engine has no summary-failure event: "Try again" reconnects and refetches. The failure path is exercised by the mock.
-- Nothing has run against the real Meta, OpenAI, Supabase, Google or Resend services.
+- Limited live checks succeeded for Meta, OpenAI, Supabase and Google, and the Docker app is deployed on Render. Real Resend delivery remains unconfigured/unverified. See the root README for current limitations.

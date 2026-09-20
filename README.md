@@ -1,76 +1,117 @@
 # CommonThread
 
-An AI assistant for in-person multilingual team conversations. One shared device listens to the room. Teammates who prefer another
-language hear live translated speech in their headphones and read live captions. Afterwards everyone gets a report, with the
-decisions, tasks and open questions, each traceable to what was actually said.
+CommonThread helps people participate in an in-person meeting across languages. A host device captures the room; attendees join by email and meeting code or QR link, read captions, and hear translated speech through headphones. After the meeting, the backend prepares a shared summary and participant reports grounded in the transcript.
 
+**Live prototype:** https://common-thread.onrender.com
+
+**Current architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
+**Continue development:** [docs/CONTINUING_DEVELOPMENT.md](docs/CONTINUING_DEVELOPMENT.md)
+
+## Integrated team work
+
+| Workstream | Included implementation | Main locations |
+|---|---|---|
+| Person 1A / A1 — host and recording side | Host microphone capture, Meta transcription, speaker labels, recordings, captions, meeting orchestration, updated UI and platform integration | `web/`, `backend/record/`, `backend/engine/`, `backend/spark/`, `backend/ctplatform/` |
+| Person 1B / A2 — listening side | OpenAI real-time spoken translation, per-language relay, listener audio delivery, standalone relay tools and optional Deepgram transcription test | `a2/` |
+| Integration | Python engine passes continuous PCM audio to the A2 Node bridge; listeners receive translated audio through authenticated engine WebSockets | `backend/engine/a2_bridge.py`, `a2/src/engine-bridge.js` |
+
+The `a2-listening-experience` branch is merged into the A1 integration history; both workstreams are included in `main`. The imported application also includes a post-meeting intelligence pipeline. This does **not** mean additional future Person 2 work has been merged: check that contributor's branch before integrating further work.
+
+## Current behavior
+
+- Landing page first asks **Are you the host?** and displays only the selected host or attendee flow.
+- Hosts sign in with Google through Supabase. Attendees join with email and a code/QR link.
+- One host microphone captures each room. Multiple attendees speaking into that microphone can receive separate model-generated voice labels.
+- Partial captions appear before speaker identification is available; a speaker's ring lights up once its label is known.
+- Self-introductions can supply names. Hosts can correct names through **Speaker names**. Voice labels are not verified identities.
+- Speech detection is not biased by attendees' listening-language choices. Listening language controls translation output.
+- Separate rooms have independent codes, audio, participants and transcripts. Each account can start up to six live meetings by default; unstarted rooms and failed microphone attempts do not consume that limit.
+- Post-meeting processing generates summaries, decisions, actions and open questions. Successful persistence writes reports and uploads recordings to Supabase.
+
+## Repository map
+
+```text
+web/                      React + TypeScript + Vite interface and browser audio
+backend/engine/           FastAPI HTTP/WebSocket API, meetings, A2 bridge, intelligence
+backend/record/           Meta transcription, speaker mapping, WAV recording, finalization
+backend/spark/            Muse Spark integration and translation audit
+backend/ctplatform/       Supabase persistence and Resend delivery
+backend/contracts/        Shared JSON schemas and examples
+a2/                       Person 1B Node relay and provider tools
+supabase/migrations/      Database, row-level security and storage setup
+scripts/                  Cross-stack verification helpers
+docs/                     Design references, deployment and handoff notes
+Dockerfile                Builds UI + Python engine + Node relay in one service
+render.yaml               Free Render deployment template
+ct_spark/                 Earlier prototype; not the deployed entry point
 ```
-web/        React app (host and attendee screens, summary)
-backend/
-  engine/   The server: meetings, WebSockets, spoken translation relay, captions, Person 2 pipeline, summary, email
-  record/   Person 1A: capture, Muse Voice Transcribe client, speaker labels, recording, finalize
-  spark/    Muse Spark client and the post-meeting translation audit
-  ctplatform/  Supabase store and Resend mailer
-  contracts/   JSON Schemas and examples that the parts agree on
-  tests/    ~100 tests, all against fakes of the outside services
-supabase/migrations/0001_init.sql   tables, row-level security, private recordings bucket
-scripts/crossstack.sh               web service <-> engine agreement test
-docs/       product brief, architecture, handoff notes
+
+## Local setup
+
+Use Python 3.12+ and Node 22. The deployment uses Python 3.12 and Node 22.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+npm ci --prefix a2
+npm ci --prefix web
 ```
 
-## Try it in 30 seconds (no keys)
-```
-cd web && npm install && npm run dev      # scripted demo
-```
+For a UI-only scripted demo, leave `VITE_ENGINE_URL` unset and run `npm run dev --prefix web`.
 
-## Run it for real
-1. **Supabase**: create a project. SQL editor: run `supabase/migrations/0001_init.sql`. Authentication > Providers > Google: paste a Google OAuth client ID and secret
-   (Google Cloud Console > OAuth client, type Web; its authorized redirect URI is `https://<project>.supabase.co/auth/v1/callback`).
-   Authentication > URL configuration: add your app URL (e.g. `http://localhost:5173/`) to the redirect allow-list.
-2. **Keys**: copy `.env.example` to `backend/.env` and fill it in (Meta `MODEL_API_KEY` from a plan that does not train on your data,
-   `OPENAI_API_KEY`, Supabase URL and **secret** key, `RESEND_API_KEY`). Resend only delivers to your own address until you verify a domain.
-3. **Check them**: `cd backend && pip install -r requirements.txt && python -m engine.doctor`
-4. **Engine**: `python -m engine` (port 8000).
-5. **Web**: in `web/.env.local` set `VITE_ENGINE_URL=http://localhost:8000`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`; `npm run dev`.
-6. Host: sign in with Google, tick the consent box, Start. Attendees: open the join link or scan the QR, enter email and language, put headphones on.
+For the connected app:
 
-Local shortcut without Google: `DEV_AUTH=1` in `backend/.env` accepts `Bearer dev:you@example.com` (development only, never in production).
+1. Copy `.env.example` to `backend/.env`. Supply `MODEL_API_KEY`, `OPENAI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY`. Keep `DEV_AUTH=0` for real authentication. Resend is optional until email is configured.
+2. Configure Supabase with `supabase/migrations/0001_init.sql`, Google authentication, and an allowed redirect URL for the frontend. Do not rerun the migration blindly against an existing database.
+3. Create `web/.env.local` with the three browser settings:
 
-## Tests
-```
-cd backend && pip install -r requirements-dev.txt && pytest -q     # engine, recorder, spark, platform (real Postgres for the security rules)
-cd web && npm test                                                   # UI, real service, microphone worklet, audio player
-scripts/crossstack.sh                                                # the web service against the real engine
+```dotenv
+VITE_ENGINE_URL=http://localhost:8000
+VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR-BROWSER-SAFE-KEY
 ```
 
-## Deploy
-The engine needs WebSockets and long-lived connections (Fly.io, Railway, Render, a VM): the root `Dockerfile` (build context: repository root). Put it behind HTTPS/WSS,
-set `APP_URL` and `ALLOWED_ORIGINS` to your web origin, and mount `DATA_DIR` if you want recordings to survive a restart (they are also uploaded to Supabase).
-Serve `web/dist` from any static host (`npm run build` with the three `VITE_` variables set). Run **one engine instance**: live meetings are held in memory.
+4. Start the backend from its directory: `cd backend && ../.venv/bin/python -m engine`.
+5. In another terminal at the repository root, run `npm run dev --prefix web`.
 
-## What is and is not verified
-Verified by tests: everything in this repo against faithful fakes of Meta, OpenAI, Supabase (real Postgres for RLS) and Resend, including a whole meeting
-from the host's first click to emailed reports, and the web service against the engine. Mutation checks confirmed that the security and safety rules
-(consent, host-only actions, join tokens, safe attendee matching, no invented owners, deadlines, numbers or evidence) are actually enforced.
+`TRANSLATION_BACKEND=a2` is the default. `python` selects the older direct relay. Deepgram is optional for the standalone A2 transcription tool; the integrated room transcription uses Meta. Only `a2/.env` needs `DEEPGRAM_API_KEY` for that optional tool.
 
-**Not verified: the real services.** The sandbox could not reach Meta, OpenAI, Supabase, Google or Resend. Vendor request shapes come from their docs.
-Run `python -m engine.doctor` with your keys first, then do one real two-person test before a demo. Also untested: a real browser microphone and speakers
-(the worklet and player are tested with fakes), Docker build, and real-world speaker separation and language detection quality on short utterances.
+## Verification
 
-## Known limits (by design, for now)
-- One host device. Speakers are separated by voice, so two people talking at once, or a very quiet room mic, hurt accuracy.
-- Names come from people introducing themselves ("Hi, I'm Lily"). Attendees are matched to speakers only when safe (name match, or the only speaker of a non-main language); otherwise they still get the shared report by email and no wrong person is ever mailed.
-- The host's own voice is assumed to be the first speaker who does not name someone else.
-- 30-minute sessions. Reports are AI-written; each section cites transcript lines and is checked, but people should still check anything important.
-- Custom report templates are supported by the engine (`IntelPipeline`) but there is no template-upload screen yet.
+```bash
+# Backend unit/integration tests use provider fakes, without paid API calls.
+cd backend
+../.venv/bin/pip install -r requirements-dev.txt
+../.venv/bin/python -m pytest tests/record tests/engine tests/spark -q
+# Full backend suite also includes platform/RLS tests requiring local Postgres tooling.
+../.venv/bin/python -m pytest -q
+```
 
-## UI status
-What is mocked vs connected, and how the shared plan will be fed by Muse Spark: [docs/UI_STATUS.md](docs/UI_STATUS.md). Change summary: [CHANGES_UI.md](CHANGES_UI.md).
+From the repository root:
 
-## Person 1B integration
+```bash
+npm test --prefix a2
+npm test --prefix web
+npm run build --prefix web
+bash scripts/crossstack.sh
+```
 
-The default `TRANSLATION_BACKEND=a2` runs `a2/src/engine-bridge.js` as a private Node child process per listening language. Install with `npm ci --prefix a2`; Node 22 is recommended. Set `OPENAI_API_KEY` in `backend/.env`. No relay admin token or extra public port is needed for this mode. Listener authentication remains in the Python engine. The standalone A2 HTTP relay remains available for independent testing.
+The frontend secret-packaging test expects no local `.env` files in its test checkout. Run the full suite from a clean checkout or keep private environment files outside the test checkout; do not delete your credentials to satisfy that test.
 
-A1 sends continuous 24 kHz PCM16 with a sample-count clock. A2 speech returns through the existing authenticated `/listen` socket. Muse Spark retains utterance-aligned captions, translation auditing, and reports; A2 stream captions are not assigned to guessed speakers. The adapter drains output on stop, shares one provider session per language, and reports relay failure without stopping A1. `TRANSLATION_BACKEND=python` selects the legacy relay.
+Recent checks: 104 frontend tests passed before the last focused change; the final multi-meeting change passed 15 engine unit tests, 3 engine integration tests and 12 frontend real-service tests. Earlier recording, translation and summary suites also passed. Provider smoke tests previously succeeded for Meta transcription/Spark and OpenAI translated audio. Google login and Render deployment were exercised. These checks do not establish six-person real-world recognition accuracy or free-tier concurrent-meeting capacity.
 
-Deepgram is optional and only used by A2's standalone transcription test. Put `DEEPGRAM_API_KEY` in `a2/.env` to run it. Email setup is deferred until after team integration.
+## Deployment and remaining work
+
+Render currently serves the UI, API and WebSockets at one HTTPS origin. See [docs/RENDER.md](docs/RENDER.md). Runtime configuration exposes only the browser-safe Supabase key; provider and Supabase secret keys remain server-side. The health endpoint reports configuration presence, not provider availability.
+
+- **Microphone:** physical-device testing remains necessary. Use Safari/Chrome, allow microphone access, and check system input settings. The UI distinguishes blocked access, missing device and device-in-use errors.
+- **Six speakers:** software tests cover six distinct labels/names; real voices, overlap, distance and name recognition need a room test.
+- **Live shared-plan analysis:** demo-only; no live engine plan events are connected yet.
+- **Email:** implementation exists, but production Resend is not configured and delivery is not verified.
+- **Persistence:** finalization attempts Supabase saving/upload; verify actual artifacts after a real meeting. Failed saves are surfaced in the UI.
+- **Hosting:** free Render can sleep and its local files are ephemeral. Live rooms are held in one process and disappear on restart/deploy. This is not a horizontally scaled production service; six meetings is an application limit, not a load-test guarantee.
+- **Costs:** real recording/translation/report generation consumes provider credits. Use mock tests first.
+
+Never commit `.env`, keys, private recordings, or user transcripts. Existing keys remain local and in Render; a fresh clone needs its own private configuration.
