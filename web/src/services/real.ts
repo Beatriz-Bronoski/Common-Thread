@@ -189,6 +189,10 @@ export function createRealService(cfg: RealConfig, deps: RealDeps = {}): Meeting
       stopAudio() // only once the end command is on its way, so a failed attempt keeps recording
     },
 
+    async renameParticipant(_meetingId, participantId, name) {
+      if (!events?.send(JSON.stringify({ cmd: 'rename', id: participantId, name })))
+        throw new ServiceError("Couldn't update the name. Check your connection and try again.")
+    },
     async removeParticipant(_meetingId, participantId) {
       events?.send(JSON.stringify({ cmd: 'remove', id: participantId }))
     },

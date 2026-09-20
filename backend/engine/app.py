@@ -13,6 +13,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import os
+from pathlib import Path
 import re
 import time
 from collections import defaultdict, deque
@@ -185,6 +187,8 @@ def create_app(deps: Deps) -> FastAPI:
                         await m.start(bool(cmd.get("consent")))
                     elif cmd.get("cmd") == "end":
                         asyncio.create_task(m.end())                 # takes a while; do not block commands
+                    elif cmd.get("cmd") == "rename":
+                        m.rename_person(str(cmd.get("id", "")), str(cmd.get("name", "")))
                     elif cmd.get("cmd") == "remove":
                         m.remove_person(str(cmd.get("id", "")))
                 except Exception as exc:
@@ -262,4 +266,25 @@ def create_app(deps: Deps) -> FastAPI:
             with contextlib.suppress(Exception):
                 await ws.close()
 
+    @app.get("/api/config")
+    async def public_config():
+        key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+        # Only browser-safe keys may reach this unauthenticated endpoint.
+        public_key = key.startswith("sb_publishable_")
+        if key.startswith("eyJ"):
+            import base64
+            try:
+                payload = key.split(".")[1]
+                public_key = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["role"] == "anon"
+            except (ValueError, KeyError, IndexError):
+                public_key = False
+        if not public_key or not deps.settings.supabase_url:
+            raise HTTPException(503, "Public sign-in configuration is missing.")
+        return {"engineUrl": deps.settings.app_url, "supabaseUrl": deps.settings.supabase_url,
+                "supabasePublishableKey": key}
+
+    static_dir = os.environ.get("WEB_DIST")
+    if static_dir and Path(static_dir).is_dir():
+        from fastapi.staticfiles import StaticFiles
+        app.mount("/", StaticFiles(directory=static_dir, html=True), name="web")
     return app

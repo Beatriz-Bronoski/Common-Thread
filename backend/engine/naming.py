@@ -11,7 +11,7 @@ import re
 
 _NAME = r"([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'’\-]{1,24})"
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("en", re.compile(r"\b(?i:i'?m|i am|my name is|this is|it'?s)\s+" + _NAME)),
+    ("en", re.compile(r"\b(?i:i'?m|i am|my name is)\s+" + _NAME)),
     ("es", re.compile(r"\b(?i:soy|me llamo|mi nombre es)\s+" + _NAME)),
     ("pt", re.compile(r"\b(?i:eu sou|sou|me chamo|meu nome é)\s+(?:(?i:a|o)\s+)?" + _NAME)),
     ("fr", re.compile(r"\b(?i:je suis|je m'appelle|je m’appelle|moi c'est)\s+" + _NAME)),

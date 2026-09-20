@@ -15,6 +15,7 @@ const summary = (over: Partial<Summary> = {}): Summary => ({ title: 'Team sync',
 
 async function toSummary(s: Summary, lines: TranscriptLine[] = [], service = makeService()) {
   mountApp(service.service)
+  if (screen.queryByRole('button', { name: 'Yes' })) fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
   fireEvent.click(screen.getByRole('button', { name: /sign in with google/i })); await tick(20)
   for (const l of lines) await service.emit({ type: 'transcript.final', line: l })
   await service.emit({ type: 'meeting.phase', phase: 'ended' }); await tick(20)

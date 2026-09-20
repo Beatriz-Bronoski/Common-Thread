@@ -44,8 +44,8 @@ export function reduceMeeting(s: MeetingState, e: MeetingEvent): MeetingState {
       return {
         ...s,
         lines: [...s.lines, e.line],
-        partial: s.partial?.participantId === e.line.participantId ? null : s.partial,
-        speakingId: s.speakingId === e.line.participantId ? null : s.speakingId,
+        partial: s.partial?.participantId === e.line.participantId || s.partial?.participantId === 'unknown' ? null : s.partial,
+        speakingId: s.speakingId === e.line.participantId || s.speakingId === 'unknown' ? null : s.speakingId,
         participants: s.participants.map((p) => p.id === e.line.participantId ? { ...p, talkMs: p.talkMs + estimateTalkMs(e.line.text) } : p),
       }
     case 'transcript.translation':

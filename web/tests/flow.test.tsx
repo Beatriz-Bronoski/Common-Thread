@@ -15,6 +15,7 @@ function mockApp(opts: MockOptions = {}, props: Parameters<typeof mountApp>[1] =
 }
 async function toStage(opts: MockOptions = {}, props: Parameters<typeof mountApp>[1] = {}) {
   const service = mockApp(opts, props)
+  if (screen.queryByRole('button', { name: 'Yes' })) fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
   fireEvent.click(btn(/sign in with google/i))
   await tick(800)
   return service
@@ -30,10 +31,24 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
 describe('landing', () => {
+  it('shows only the selected role and lets people go back', () => {
+    mockApp()
+    expect(screen.getByRole('heading', { name: 'Are you the host?' })).toBeTruthy()
+    expect(screen.queryByLabelText('Your email')).toBeNull()
+    expect(screen.queryByRole('button', { name: /sign in with google/i })).toBeNull()
+    fireEvent.click(btn('Yes'))
+    expect(btn(/sign in with google/i)).toBeTruthy()
+    expect(screen.queryByLabelText('Your email')).toBeNull()
+    fireEvent.click(btn(/Back/)); fireEvent.click(btn('No, I’m joining'))
+    expect(screen.getByLabelText('Your email')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /sign in with google/i })).toBeNull()
+  })
   it('offers Sign in and Sign up with the Google icon, keeps Google in the accessible names, and marks demo sign-in as a demo', () => {
     mockApp()
+    if (screen.queryByRole('button', { name: 'Yes' })) fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
     expect(screen.getByRole('heading', { name: 'Host a meeting' })).toBeTruthy()
     expect(screen.getByText('Everyone hears the room in their own language.')).toBeTruthy()
+    if (screen.queryByRole('button', { name: 'Yes' })) fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
     const signIn = btn(/sign in with google/i), signUp = btn(/sign up with google/i)
     expect(signIn.textContent).toBe('Sign in'); expect(signUp.textContent).toBe('Sign up')          // no "with Google" in the visible text
     expect(signIn.querySelector('svg')).toBeTruthy()
@@ -43,13 +58,16 @@ describe('landing', () => {
 
   it('labels the email field, shows one helper line, and enables both join options only for a valid email', () => {
     mockApp()
+    if (screen.queryByRole('button', { name: 'No, I’m joining' })) fireEvent.click(screen.getByRole('button', { name: 'No, I’m joining' }))
     expect(screen.getByLabelText('Your email')).toBeTruthy()
     expect(screen.getByText('Enter your email')).toBeTruthy()
     expect(screen.queryByText(/report/i)).toBeNull()                                              // the repeated delivery explanation is gone
     expect((btn(/join with code/i) as HTMLButtonElement).disabled).toBe(true)
     expect((btn(/scan qr code/i) as HTMLButtonElement).disabled).toBe(true)
+    if (screen.queryByRole('button', { name: 'No, I’m joining' })) fireEvent.click(screen.getByRole('button', { name: 'No, I’m joining' }))
     typeInto(/your email/i, 'nope')
     expect((btn(/join with code/i) as HTMLButtonElement).disabled).toBe(true)
+    if (screen.queryByRole('button', { name: 'No, I’m joining' })) fireEvent.click(screen.getByRole('button', { name: 'No, I’m joining' }))
     typeInto(/your email/i, 'ana@example.com')
     expect((btn(/join with code/i) as HTMLButtonElement).disabled).toBe(false)
     expect((btn(/scan qr code/i) as HTMLButtonElement).disabled).toBe(false)
@@ -57,6 +75,7 @@ describe('landing', () => {
 
   it('does not invent a code, but prefills one from a join link', () => {
     mockApp()
+    if (screen.queryByRole('button', { name: 'No, I’m joining' })) fireEvent.click(screen.getByRole('button', { name: 'No, I’m joining' }))
     typeInto(/your email/i, 'a@x.com'); fireEvent.click(btn(/join with code/i))
     expect((screen.getByLabelText(/meeting code/i) as HTMLInputElement).value).toBe('')
   })
@@ -69,6 +88,7 @@ describe('landing', () => {
   it('keeps everything typed after a failed join, and shows the reason', async () => {
     const { service } = makeService({ joinMeeting: async () => { throw new ServiceError("That code didn't match a meeting.") } })
     mountApp(service)
+    if (screen.queryByRole('button', { name: 'No, I’m joining' })) fireEvent.click(screen.getByRole('button', { name: 'No, I’m joining' }))
     typeInto(/your email/i, 'ana@example.com'); typeInto(/i listen in/i, 'pt')
     fireEvent.click(btn(/join with code/i)); typeInto(/meeting code/i, 'k7px42')
     fireEvent.click(btn('Join'))
@@ -82,6 +102,7 @@ describe('landing', () => {
   it('does not submit sign-in twice when clicked twice', async () => {
     const { service, fns } = makeService()
     mountApp(service)
+    if (screen.queryByRole('button', { name: 'Yes' })) fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
     const signIn = btn(/sign in with google/i)
     fireEvent.click(signIn); fireEvent.click(signIn)
     await tick(50)
@@ -93,6 +114,7 @@ describe('host: connected start and end', () => {
   it('reveals the stage after "Creating your meeting", then start contracts to a circle and widens into the bar; ending contracts and prepares the summary', async () => {
     const service = mockApp({ summaryDelayMs: 40_000 }, { endTransitionMs: 380 }) // the summary takes 1 s here, so "Preparing" is visible
     const start = vi.spyOn(service, 'startMeeting'), end = vi.spyOn(service, 'endMeeting')
+    if (screen.queryByRole('button', { name: 'Yes' })) fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
     fireEvent.click(btn(/sign in with google/i))
     expect(screen.getByRole('status').textContent).toMatch(/creating your meeting/i)
     await tick(800)
@@ -227,6 +249,7 @@ describe('summary recovery', () => {
 describe('attendee', () => {
   it('joins with a code and reads the meeting in their own language, with the original underneath', async () => {
     mockApp()
+    if (screen.queryByRole('button', { name: 'No, I’m joining' })) fireEvent.click(screen.getByRole('button', { name: 'No, I’m joining' }))
     typeInto(/your email/i, 'carlos@example.com'); typeInto(/i listen in/i, 'es')
     fireEvent.click(btn(/join with code/i)); typeInto(/meeting code/i, 'DEMO42')
     fireEvent.click(btn('Join'))
@@ -238,6 +261,7 @@ describe('attendee', () => {
 
   it('can scan a code, and the demo code stands in when there is no camera', async () => {
     mockApp()
+    if (screen.queryByRole('button', { name: 'No, I’m joining' })) fireEvent.click(screen.getByRole('button', { name: 'No, I’m joining' }))
     typeInto(/your email/i, 'carlos@example.com')
     fireEvent.click(btn(/scan qr code/i))
     expect(screen.getByRole('dialog', { name: /scan the meeting code/i })).toBeTruthy()

@@ -54,7 +54,7 @@ class Settings:
     def from_env(cls) -> "Settings":
         _load_dotenv()
         e = os.environ.get
-        app = e("APP_URL", "http://localhost:5173")
+        app = e("APP_URL") or e("RENDER_EXTERNAL_URL") or "http://localhost:5173"
         return cls(
             app_url=app, allowed_origins=[o.strip() for o in e("ALLOWED_ORIGINS", app).split(",") if o.strip()],
             data_dir=Path(e("DATA_DIR", "data")), limit_ms=int(e("LIMIT_MINUTES", "30")) * 60_000,

@@ -80,7 +80,7 @@ def test_a_whole_meeting_from_the_hosts_first_click_to_emailed_reports(tmp_path)
             assert [s["language"] for s in st.openai.sessions if s["language"]] == ["es"]
             assert st.openai.sessions[0]["headers"]["authorization"] == "Bearer sk-test"
             hs = st.mvt.handshakes[0]
-            assert hs["keywords"] == ["Yash"] and "Spanish" in hs["languageBias"] and hs["mode"] == "DIARIZATION"
+            assert hs["keywords"] == ["Yash"] and "languageBias" not in hs and hs["mode"] == "DIARIZATION"
 
             # ---- end: everyone lands on the same summary
             await host_ev.ws.send(json.dumps({"cmd": "end"}))

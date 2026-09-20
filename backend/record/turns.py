@@ -76,6 +76,10 @@ class TurnAssembler:
                 end = glob(d["audioProcessedMs"])
                 turn.spans.append((d["label"], turn.marker_ms, end))
                 turn.marker_ms = end
+                if turn.partial:
+                    self._emit({"type": "transcript.partial", "utterance_id": turn.utterance_id,
+                                "start_ms": turn.start_ms, "text": turn.partial,
+                                "speaker_key": self._latest_key(turn)})
         elif kind == "speechEnd":
             turn = self._open.get((si, d["turnId"]))
             if turn:

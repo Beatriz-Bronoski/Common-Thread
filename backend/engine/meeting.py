@@ -180,10 +180,8 @@ class LiveMeeting:
         if not s.asr_key:
             raise RuntimeError("Transcription is not configured (MODEL_API_KEY).")
         self.consent_at = _iso()
-        langs = ["English" if self.primary == "en" else LANG_NAMES[self.primary]] + [LANG_NAMES[l.language] for l in self.listeners.values()
-                                                                                    if l.language != self.primary]
         cfg = SessionConfig(session_id=f"ct_{self.id[:8]}", participants=self.cfg_people, out_dir=s.data_dir / self.id, api_key=s.asr_key,
-                            primary_language=self.primary, keywords=[self.owner["name"]], language_bias=list(dict.fromkeys(langs)), url=s.asr_url)
+                            primary_language=self.primary, keywords=[self.owner["name"]], language_bias=[], url=s.asr_url)
         self.record = RecordSession(cfg, self.source, client=MetaRealtimeClient(
             s.asr_key, url=s.asr_url, keywords=cfg.keywords, language_bias=cfg.language_bias))
         self.record.on_unknown_speaker = self._new_speaker
@@ -247,9 +245,9 @@ class LiveMeeting:
         self._speaker_no += 1
         pid, n = f"speaker_{self._speaker_no:03d}", self._speaker_no - 1
         lang = detect_language(text, SUPPORTED, self.primary) if is_final else self.primary
-        self.record.speakers.add_participant(Participant(pid, f"P{n}", lang, lang))
+        self.record.speakers.add_participant(Participant(pid, f"Speaker {self._speaker_no}", lang, lang))
         self.record.speakers.assign(key, pid)
-        self.people[pid] = self._ui_person(pid, None, f"P{n}", lang)
+        self.people[pid] = self._ui_person(pid, None, f"Speaker {self._speaker_no}", lang)
         self._relink()
         p = self.people[pid]
         p["needsSignIn"] = p["language"] != self.primary and not p["listening"]
@@ -259,8 +257,7 @@ class LiveMeeting:
         kind = e.get("type")
         if kind == "transcript.partial":
             pid = e.get("participant_id")
-            if pid and pid in self.people:
-                self.emit({"type": "transcript.partial", "participantId": pid, "text": e["text"]})
+            self.emit({"type": "transcript.partial", "participantId": pid if pid in self.people else "unknown", "text": e["text"]})
         elif kind == "transcript.final":
             self._on_final(e)
         elif kind == "stt.status":
@@ -285,10 +282,10 @@ class LiveMeeting:
         speakers = self.record.speakers                                       # type: ignore[union-attr]
         key = e.get("speaker_key")
         p = self.people.get(pid) if pid else None
-        # the host's own voice: the first speaker who does not introduce themselves as someone else
+        # Link the host only after an explicit matching self-introduction.
         if p and not p["isHost"] and not self._host_voice and self.deps.settings.first_speaker_is_host:
             name = intro_name(text)
-            if name is None or name.lower() == self.owner["name"].split()[0].lower():
+            if name and name.lower() == self.owner["name"].split()[0].lower():
                 speakers.assign(key, self.host_pid)                            # the label now belongs to the host...
                 speakers.remove_participant(pid)                               # ...so the temporary bubble goes away
                 self._forget(pid)
@@ -338,6 +335,18 @@ class LiveMeeting:
         self.emit({"type": "transcript.translation", "lineId": line["id"], "language": target, "text": text})
 
     # ================================================================== host commands
+    def rename_person(self, pid: str, name: str) -> None:
+        name = name.strip()
+        if not name or len(name) > 80:
+            raise ValueError("Enter a name between 1 and 80 characters.")
+        if pid not in self.people:
+            raise ValueError("That speaker is no longer in the meeting.")
+        self.people[pid]["name"] = name
+        if self.record:
+            self.record.speakers.rename(pid, name)
+        self._upsert(pid)
+        self._relink()
+
     def remove_person(self, pid: str) -> None:
         p = self.people.get(pid)
         if not p or p["isHost"]:

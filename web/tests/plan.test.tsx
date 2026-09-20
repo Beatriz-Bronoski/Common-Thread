@@ -123,6 +123,7 @@ describe('shared plan on the host stage', () => {
   async function host(opts = {}) {
     const service = createMockService({ speed: 40, scenario: 'dinner', startDelayMs: 0, summaryDelayMs: 4000, ...opts })
     mountApp(service)
+    if (screen.queryByRole('button', { name: 'Yes' })) fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
     fireEvent.click(btn(/sign in with google/i)); await tick(800)
     fireEvent.click(screen.getByLabelText(/recorded, transcribed and translated/i)); fireEvent.click(btn(/start meeting/i))
     return service

@@ -29,7 +29,9 @@ def test_text_comes_from_speechComplete_not_partial_and_times_use_offset():
     u = asm.utterances[0]
     assert u.text == "How is the weather?" and u.speaker_key == "s0:A"
     assert (u.start_ms, u.end_ms) == (61_000, 62_200)
-    assert [e["type"] for e in out] == ["transcript.partial", "transcript.final"]
+    assert [e["type"] for e in out] == ["transcript.partial", "transcript.partial", "transcript.final"]
+    assert out[0]["speaker_key"] is None
+    assert out[1]["speaker_key"] == "s0:A" and out[1]["text"] == "how is the"
 
 
 def test_overlapping_turns_are_keyed_by_turn_id():

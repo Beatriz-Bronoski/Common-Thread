@@ -135,3 +135,57 @@ def test_a_summary_without_intelligence_still_shows_who_spoke_and_says_why_the_r
     s = build_summary(final, None, "Sync", "Summaries need Muse Spark.")
     assert s["durationMs"] == 600_000 and s["participants"][0]["talkMs"] == 30_000 and s["openQuestions"] == [{"text": "Summaries need Muse Spark."}]
     assert s["decisions"] == [] and s["actions"] == []
+
+
+def test_six_english_voices_keep_distinct_names_and_live_partials(tmp_path):
+    from types import SimpleNamespace
+    from record.speakers import SpeakerBook
+    m = meeting(tmp_path)
+    m.record = SimpleNamespace(speakers=SpeakerBook(m.cfg_people))
+    sub = m.subscribe("host")
+    sub.queue.get_nowait()  # initial snapshot
+    m._on_record_event({"type": "transcript.partial", "text": "My name", "participant_id": None})
+    assert sub.queue.get_nowait()["participantId"] == "unknown"
+    for i, name in enumerate(["Yash", "Alice", "Bob", "Carlos", "Dina", "Emily"]):
+        key = f"s0:{i}"
+        text = f"My name is {name}. We should test the meeting together."
+        m._new_speaker(key, text, True)
+        pid = m.record.speakers.label_map[key]
+        m._on_final({"text": text, "participant_id": pid, "speaker_key": key,
+                     "utterance_id": f"utt_{i}", "start_ms": i*2000, "end_ms": i*2000+1500})
+    assert len(m.people) == 6
+    assert len({line["participantId"] for line in m.lines}) == 6
+    assert {p["name"] for p in m.people.values()} == {"Yash", "Alice", "Bob", "Carlos", "Dina", "Emily"}
+    pid = m.lines[-1]["participantId"]
+    m.rename_person(pid, "Emilia")
+    assert m.people[pid]["name"] == m.record.speakers.name_of(pid) == "Emilia"
+
+
+def test_first_unnamed_voice_is_not_assumed_to_be_host(tmp_path):
+    from types import SimpleNamespace
+    from record.speakers import SpeakerBook
+    m = meeting(tmp_path)
+    m.record = SimpleNamespace(speakers=SpeakerBook(m.cfg_people))
+    m._new_speaker("s0:A", "We should test this meeting together.", True)
+    pid = m.record.speakers.label_map["s0:A"]
+    m._on_final({"text": "We should test this meeting together.", "participant_id": pid, "speaker_key": "s0:A",
+                 "utterance_id": "utt_1", "start_ms": 0, "end_ms": 1000})
+    assert m.lines[0]["participantId"] != m.host_pid
+    assert intro_name("This is Carlos's idea") is None
+
+
+def test_hosted_config_never_exposes_server_keys(tmp_path, monkeypatch):
+    import asyncio
+    import httpx
+    from engine.app import create_app
+    m = meeting(tmp_path)
+    m.deps.settings.supabase_url = "https://example.supabase.co"
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(m.deps)), base_url="http://test") as client:
+            monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_secret_wrong")
+            assert (await client.get("/api/config")).status_code == 503
+            monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_browser")
+            response = await client.get("/api/config")
+            assert response.status_code == 200
+            assert set(response.json()) == {"engineUrl", "supabaseUrl", "supabasePublishableKey"}
+    asyncio.run(go())

@@ -18,6 +18,7 @@ interface Actions {
   /** -> an error message to show, or null when the request went through. */
   start(consent: boolean): Promise<string | null>
   end(): Promise<string | null>
+  rename(participantId: string, name: string): Promise<void>
   remove(participantId: string): Promise<void>
   emailReport(): Promise<void>
   retrySummary(): Promise<void>
@@ -126,6 +127,7 @@ export function AppProvider({ service, minLoadingMs = 1200, endTransitionMs = 38
       if (!meetingId.current) return 'There is no meeting to end.'
       try { await service.endMeeting(meetingId.current); return null } catch (e) { return messageOf(e, "Couldn't end the meeting. Try again.") }
     },
+    async rename(pid, name) { if (meetingId.current) await service.renameParticipant?.(meetingId.current, pid, name) },
     async remove(pid) { if (meetingId.current) await service.removeParticipant(meetingId.current, pid) },
     async emailReport() {
       if (!meetingId.current || !me || emailBusy.current) return

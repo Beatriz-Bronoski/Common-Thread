@@ -34,6 +34,7 @@ export interface MeetingService {
   subscribe(meetingId: string, onEvent: (e: MeetingEvent) => void): () => void
   startMeeting(meetingId: string, consent: boolean): Promise<void>
   endMeeting(meetingId: string): Promise<void>
+  renameParticipant?(meetingId: string, participantId: string, name: string): Promise<void>
   removeParticipant(meetingId: string, participantId: string): Promise<void>
   emailReport(meetingId: string, email: string): Promise<EmailResult>
   /** Someone decided a shared-plan card does not need attention. The plan never changes on its own. */

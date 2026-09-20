@@ -12,6 +12,7 @@ const room = (over: Partial<MeetingState> = {}) => state({ phase: 'lobby', parti
 async function join(overrides = {}, caps = {}, initial: Partial<MeetingState> = {}) {
   const svc = makeService(overrides, caps, room(initial))
   mountApp(svc.service)
+  if (screen.queryByRole('button', { name: 'No, I’m joining' })) fireEvent.click(screen.getByRole('button', { name: 'No, I’m joining' }))
   fireEvent.change(screen.getByLabelText(/your email/i), { target: { value: 'ana@example.com' } })
   fireEvent.change(screen.getByLabelText(/i listen in/i), { target: { value: 'pt' } })
   fireEvent.click(screen.getByRole('button', { name: /join with code/i }))

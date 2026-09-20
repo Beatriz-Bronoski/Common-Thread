@@ -40,6 +40,8 @@ export function HostStage() {
   const barW = controlSize(area.w).w
   const qr = Math.min(168, Math.floor(area.h / 2 - 96))
 
+  const [namesOpen, setNamesOpen] = useState(false)
+  const [nameError, setNameError] = useState<string | null>(null)
   const [transcript, setTranscript] = useState(false)
   const [highlight, setHighlight] = useState<string | null>(null)
   const [codeOpen, setCodeOpen] = useState(false)
@@ -93,8 +95,25 @@ export function HostStage() {
 
   return (
     <main className="relative flex h-full min-h-[640px] flex-col overflow-hidden">
+      {namesOpen && <Dialog label="Speaker names" onClose={() => setNamesOpen(false)}>
+        <section className="w-full max-w-sm rounded-[28px] bg-surface p-6">
+          <h2 className="text-xl font-semibold">Speaker names</h2>
+          <p className="my-3 text-sm text-quiet">Take turns saying “My name is …” near the host’s microphone. You can also correct names here.</p>
+          {meeting.participants.map(p => <form key={p.id} className="my-3 flex gap-2" onSubmit={async e => {
+            e.preventDefault(); setNameError(null)
+            const name = String(new FormData(e.currentTarget).get('name') ?? '').trim()
+            try { await actions.rename(p.id, name) } catch { setNameError('Could not save. Check your connection and try again.') }
+          }}>
+            <input name="name" required maxLength={80} defaultValue={p.name ?? ''} placeholder={p.label} aria-label={`Name for ${p.name ?? p.label}`} className="min-w-0 flex-1 rounded-xl border border-hair bg-surface px-3 py-2" />
+            <Button type="submit">Save</Button>
+          </form>)}
+          {nameError && <p role="alert">{nameError}</p>}
+          <Button onClick={() => setNamesOpen(false)}>Done</Button>
+        </section>
+      </Dialog>}
       <header className="z-10 flex items-center justify-between px-4 pb-2 pt-5 sm:px-6">
         <Logo />
+        {service.renameParticipant && <Button variant="quiet" onClick={() => setNamesOpen(true)}>Speaker names</Button>}
         {live && meeting.code && (
           <button type="button" onClick={() => setCodeOpen(true)} className="flex h-10 items-center gap-2 whitespace-nowrap rounded-full border border-hair bg-surface px-3.5 text-[14px] hover:bg-hover" aria-label={`Meeting code ${formatCode(meeting.code)}. Show QR code`}>
             <Qr width={17} height={17} /><span className="hidden text-quiet sm:inline">Join code</span><span className="tnum font-semibold tracking-wider">{formatCode(meeting.code)}</span>

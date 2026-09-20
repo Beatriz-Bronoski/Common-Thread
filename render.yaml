@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: commonthread
+    runtime: docker
+    plan: free
+    branch: a1-recording-pipeline
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: MODEL_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        value: https://jqpdkltuxwhycfhtuajf.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: DEV_AUTH
+        value: "0"
+      - key: DATA_DIR
+        value: /tmp/commonthread-data
