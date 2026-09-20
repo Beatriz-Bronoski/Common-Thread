@@ -6,7 +6,9 @@ Status: integrated A1 + A2 + Person2 reporting prototype, September 20, 2026. Ap
 
 [Download the architecture, meeting workflow and report workflow PNGs](docs/visuals/README.md). These visuals summarize this implemented design. [Team ownership and commit evidence](docs/CONTRIBUTORS.md).
 
-![CommonThread system architecture](docs/visuals/commonthread-architecture.png)
+![CommonThread technical system architecture](docs/visuals/commonthread-architecture-technical.png)
+
+[Editable technical SVG](docs/visuals/commonthread-architecture-technical.svg) · [Logo sources](docs/visuals/logos/README.md)
 
 ## Components and deployment
 

@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "page": "https://commons.wikimedia.org/wiki/File:Meta_Platforms_Inc._logo.svg",
+    "asset": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original"
+  },
+  "openai": {
+    "page": "https://commons.wikimedia.org/wiki/File:OpenAI_logo_2025.svg",
+    "asset": "https://upload.wikimedia.org/wikipedia/commons/a/af/OpenAI_logo_2025_%28wordmark%29.svg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original"
+  },
+  "resend": {
+    "page": "https://resend.com/brand",
+    "asset": "https://cdn.resend.com/brand/resend-wordmark-black.svg"
+  },
+  "supabase": {
+    "asset": "https://raw.githubusercontent.com/supabase/supabase/master/packages/common/assets/images/supabase-logo-icon.svg"
+  }
+}

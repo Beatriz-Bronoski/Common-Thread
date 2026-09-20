@@ -15,3 +15,7 @@ Assol: `c7008cb` (Spark service), `23b230e` (UI/Meta/Supabase integration), `6da
 Beatriz: `4671ce4` (A2 relay), `ba8c06c` (OpenAI validation), `67e34d3` (Deepgram validation), `65df5a4` (A2 environment loading), `506aeae` (architecture documentation), `e65d5e1` (initial repository).
 
 The Person2 label names the after-meeting workstream. It does not imply a third named commit author: no separate third author appeared in the integrated history reviewed. The original contributor's supplied folder is not claimed as Assol's original authorship; this credit describes the adaptation and implementation committed in this repository. If that contributor's source is used or separately attributed later, retain that attribution.
+
+## Architecture deliverables
+
+Assol’s integration/documentation work also includes the current technical architecture diagram, judge-facing workflow graphics and their editable sources under `docs/visuals/`. The provider logos are third-party brand assets, not team-created artwork; source attribution is recorded alongside them.

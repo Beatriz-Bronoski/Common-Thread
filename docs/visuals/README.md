@@ -1,5 +1,13 @@
 # CommonThread architecture graphics
 
+## Primary technical diagram
+
+Use [the technical PNG](commonthread-architecture-technical.png) for the architecture submission: 4400 × 3160 pixels, square blocks, deployment boundaries, bidirectional protocol links and a database symbol. [The editable SVG](commonthread-architecture-technical.svg) embeds the real provider logos. [Logo provenance](logos/README.md). Generated from `generate_technical.py` (Python standard library); render the SVG with any SVG renderer, or `render_technical.cjs` with the `sharp` package available.
+
+![Technical architecture](commonthread-architecture-technical.png)
+
+## Earlier overview and workflow graphics
+
 Three 3200 × 1800 PNGs (16:9), suitable for slides and judge submissions. Based on the implemented application baseline `b21516d` and the audited architecture. Team credits: Assol Abasova (A1 and reporting integration), Beatriz Bronoski (A2); see [commit evidence](../CONTRIBUTORS.md).
 
 1. [System architecture](commonthread-architecture.png) — devices, engine, AI paths, output and infrastructure.
