@@ -3,7 +3,7 @@ services:
     name: commonthread
     runtime: docker
     plan: free
-    branch: a1-recording-pipeline
+    branch: main
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
@@ -21,3 +21,9 @@ services:
         value: "0"
       - key: DATA_DIR
         value: /tmp/commonthread-data
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: CommonThread <onboarding@resend.dev>
+      - key: RESEND_SANDBOX_TO
+        sync: false

@@ -10,7 +10,7 @@ CommonThread helps people participate in an in-person meeting across languages. 
 
 ## Person2 report workflow
 
-This branch adds full-context JSON and Markdown exports, three report templates, a sample Markdown upload, language selection, preview/download and explicit email-to-host via Resend. See [report workflow and Resend setup](docs/REPORTS_AND_RESEND.md). These branch changes are not yet deployed.
+This branch adds full-context JSON and Markdown exports, three report templates, a sample Markdown upload, language selection, preview/download and explicit email-to-host via Resend. See [report workflow and Resend setup](docs/REPORTS_AND_RESEND.md). These changes are merged into main and deployed.
 
 ## Integrated team work
 
@@ -113,7 +113,7 @@ Render currently serves the UI, API and WebSockets at one HTTPS origin. See [doc
 - **Microphone:** physical-device testing remains necessary. Use Safari/Chrome, allow microphone access, and check system input settings. The UI distinguishes blocked access, missing device and device-in-use errors.
 - **Six speakers:** software tests cover six distinct labels/names; real voices, overlap, distance and name recognition need a room test.
 - **Live shared-plan analysis:** demo-only; no live engine plan events are connected yet.
-- **Email:** implementation exists, but production Resend is not configured and delivery is not verified.
+- **Email:** implementation exists, but Resend is configured for the account-owner test recipient; real delivery is not verified because the user chose to skip sending a test email.
 - **Persistence:** finalization attempts Supabase saving/upload; verify actual artifacts after a real meeting. Failed saves are surfaced in the UI.
 - **Hosting:** free Render can sleep and its local files are ephemeral. Live rooms are held in one process and disappear on restart/deploy. This is not a horizontally scaled production service; six meetings is an application limit, not a load-test guarantee.
 - **Costs:** real recording/translation/report generation consumes provider credits. Use mock tests first.

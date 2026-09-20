@@ -26,4 +26,4 @@ Template Send is disabled when Resend is missing. Generating never sends email. 
 
 ## Deployment status
 
-This feature is on Person2, based on integrated main. It is not merged into main or deployed. Render still tracks a1-recording-pipeline. Mock tests cover the flow; real report generation and user-triggered delivery remain to be tested with credentials.
+This feature is merged from Person2 into main and deployed at https://common-thread.onrender.com. Render now tracks main. Resend is configured with its test sender and the confirmed account recipient; production health reports email enabled. The user chose to skip the test email, so actual provider acceptance/inbox delivery is not verified. Mock tests cover the flow; real template generation remains to be tested with a completed meeting.
