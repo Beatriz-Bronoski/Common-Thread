@@ -79,3 +79,32 @@ test("reports a rejected translation session", async () => {
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test("flushes an unpunctuated caption before the provider closes", async () => {
+  const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+  await once(server, "listening");
+  server.on("connection", (socket) => {
+    socket.on("message", (raw) => {
+      const event = JSON.parse(raw.toString());
+      if (event.type === "session.update") socket.send(JSON.stringify({ type: "session.updated" }));
+      if (event.type === "session.input_audio_buffer.append") {
+        socket.send(JSON.stringify({ type: "session.output_transcript.delta", delta: "Hello there" }));
+      }
+      if (event.type === "session.close") {
+        setTimeout(() => socket.send(JSON.stringify({ type: "session.closed" })), 150);
+      }
+    });
+  });
+  async function* chunks() {
+    yield { pcm: Buffer.alloc(4), t_ms: 0 };
+  }
+  const captions = [];
+  try {
+    await translateAudio({ chunks: chunks(), sampleRate: 24000, apiKey: "test-key",
+      targetLanguage: "pt", endpoint: `ws://127.0.0.1:${server.address().port}`,
+      captionFlushMs: 20, onCaption: ({ text }) => captions.push(text) });
+    assert.deepEqual(captions, ["Hello", "there"]);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

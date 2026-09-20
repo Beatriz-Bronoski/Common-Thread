@@ -9,6 +9,8 @@
     "check": "node src/cli.js --check",
     "transcribe": "node src/cli.js",
     "translate": "node src/translate-cli.js",
+    "relay": "node src/relay-cli.js",
+    "relay:replay": "node src/replay-relay.js",
     "test": "node --test"
   },
   "dependencies": {
