@@ -78,4 +78,3 @@ These commands do not call paid providers. The [A2 README](a2/README.md) explain
 The first prototype targets an in-person, one-direction listening experience with one shared microphone and one Portuguese listener. Online meeting bots, reverse-direction spoken translation, voice replication, and arbitrary document-layout imports are outside the initial demo. The working headphone experience, bilingual meaning review, and consistent evidence-based reports are the key validation milestones.
 
 **One conversation. Every contribution carried forward.**
-
