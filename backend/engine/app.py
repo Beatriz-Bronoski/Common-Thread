@@ -131,6 +131,9 @@ def create_app(deps: Deps) -> FastAPI:
         except RuntimeError as exc:
             raise HTTPException(503, str(exc))
 
+    from .report_options import install_reports
+    install_reports(app, deps, meeting_or_404, host_user)
+
     # ------------------------------------------------------------------ WebSockets
     async def ws_auth(ws: WebSocket, m):
         """First message: {"type":"auth","token": <Supabase token>} for the host, or {"type":"auth","joinToken": ...} for an attendee."""

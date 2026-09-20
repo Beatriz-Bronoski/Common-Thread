@@ -384,6 +384,15 @@ class LiveMeeting:
                     t.cancel()
             if self.relay:
                 await self.relay.close()
+            # Persist original context before any finalization/model call can fail.
+            try:
+                from .report_options import source_data
+                out = self.deps.settings.data_dir / self.id
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "source_context.json").write_text(json.dumps(source_data(self), ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                log.exception("could not persist source context")
+                self._notice("Source backup could not be saved. Download meeting data before leaving.")
             try:
                 await self._summarize()
             except Exception:

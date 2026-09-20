@@ -8,6 +8,10 @@ CommonThread helps people participate in an in-person meeting across languages. 
 
 **Continue development:** [docs/CONTINUING_DEVELOPMENT.md](docs/CONTINUING_DEVELOPMENT.md)
 
+## Person2 report workflow
+
+This branch adds full-context JSON and Markdown exports, three report templates, a sample Markdown upload, language selection, preview/download and explicit email-to-host via Resend. See [report workflow and Resend setup](docs/REPORTS_AND_RESEND.md). These branch changes are not yet deployed.
+
 ## Integrated team work
 
 | Workstream | Included implementation | Main locations |

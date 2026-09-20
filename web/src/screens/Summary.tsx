@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ReportOptions } from '../components/ReportOptions'
 import { Bubble } from '../components/Bubble'
 import { Button } from '../components/Button'
 import { Download, Mail } from '../components/Icon'
@@ -50,7 +51,7 @@ export function Summary() {
 
   if (!s) {
     const failed = meeting.summaryFailed ?? (timedOut ? 'This is taking longer than expected.' : null)
-    return <Pending failed={failed} onRetry={() => { setTimedOut(false); void actions.retrySummary() }} onRestart={actions.restart} />
+    return <><ReportOptions /><Pending failed={failed} onRetry={() => { setTimedOut(false); void actions.retrySummary() }} onRestart={actions.restart} /></>
   }
 
   const chosen = s.participants.find((p) => p.id === picked)
@@ -71,6 +72,7 @@ export function Summary() {
   return (
     <main className="mx-auto min-h-full max-w-6xl px-4 pb-16 sm:px-6">
       <header className="flex items-center justify-between py-5"><Logo /><Button variant="ghost" onClick={actions.restart}>Start over</Button></header>
+      <ReportOptions />
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[34px] font-semibold tracking-tight">Summary</h1>

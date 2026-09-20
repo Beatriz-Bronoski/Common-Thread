@@ -27,7 +27,7 @@ export function buildReportMarkdown(s: Summary, forName?: string): string {
  * Saves a text file. Inside the published prototype, downloads go through the viewer's download capability
  * (plain download links are inert there); everywhere else it is an ordinary browser download.
  */
-export async function downloadText(filename: string, text: string): Promise<'saved' | 'declined'> {
+export async function downloadText(filename: string, text: string, mime = 'text/markdown;charset=utf-8'): Promise<'saved' | 'declined'> {
   const claude = (globalThis as any).claude
   if (claude?.use) {
     try {
@@ -37,7 +37,7 @@ export async function downloadText(filename: string, text: string): Promise<'sav
       if (e?.code === 'declined') return 'declined'
     }
   }
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
+  const url = URL.createObjectURL(new Blob([text], { type: mime }))
   const a = document.createElement('a')
   a.href = url
   a.download = filename

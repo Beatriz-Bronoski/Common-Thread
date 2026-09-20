@@ -205,6 +205,16 @@ export function createRealService(cfg: RealConfig, deps: RealDeps = {}): Meeting
       events?.send(JSON.stringify({ cmd: 'remove', id: participantId }))
     },
 
+    async exportMeeting(meetingId) {
+      const headers: Record<string, string> = role === 'client' ? { 'x-join-token': joinToken ?? '' } : { authorization: `Bearer ${await accessToken()}` }
+      return api(`/api/sessions/${meetingId}/report-data`, { headers })
+    },
+    async generateReport(meetingId, input) {
+      return api(`/api/sessions/${meetingId}/reports/generate`, { method: 'POST', headers: { authorization: `Bearer ${await accessToken()}` }, body: JSON.stringify(input) })
+    },
+    async sendGeneratedReport(meetingId, reportId) {
+      return api(`/api/sessions/${meetingId}/reports/${reportId}/send`, { method: 'POST', headers: { authorization: `Bearer ${await accessToken()}` } })
+    },
     async emailReport(meetingId): Promise<EmailResult> {
       const headers: Record<string, string> = role === 'client' ? { 'x-join-token': joinToken ?? '' } : { authorization: `Bearer ${await accessToken()}` }
       const out = await api(`/api/sessions/${meetingId}/email`, { method: 'POST', headers })
