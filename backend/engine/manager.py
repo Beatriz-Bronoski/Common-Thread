@@ -23,15 +23,13 @@ class Manager:
         self.deps = deps
         self.meetings: dict[str, LiveMeeting] = {}
         self.codes: dict[str, str] = {}
+        self._start_lock = asyncio.Lock()
         self._cleaner: asyncio.Task | None = None
 
     def create(self, owner: dict) -> LiveMeeting:
         s = self.deps.settings
         if not s.asr_key:
             raise RuntimeError("Transcription is not configured on the server (MODEL_API_KEY).")
-        active = [m for m in self.meetings.values() if m.owner["id"] == owner["id"] and m.phase != "ended"]
-        if len(active) >= s.max_active_per_owner:
-            raise ValueError("You already have a meeting open. End it first.")
         code = new_code()
         while code in self.codes:
             code = new_code()
@@ -39,6 +37,17 @@ class Manager:
         self.meetings[m.id] = m
         self.codes[code] = m.id
         return m
+
+    async def start(self, meeting: LiveMeeting, consent: bool) -> None:
+        async with self._start_lock:
+            if meeting.phase != "lobby":
+                return
+            limit = self.deps.settings.max_active_per_owner
+            live = sum(m.owner["id"] == meeting.owner["id"] and m.phase == "live"
+                       for m in self.meetings.values())
+            if live >= limit:
+                raise ValueError(f"Your account has {limit} live meetings. End one before starting another.")
+            await meeting.start(consent)
 
     def get(self, meeting_id: str) -> LiveMeeting | None:
         return self.meetings.get(meeting_id)

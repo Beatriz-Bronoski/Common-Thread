@@ -189,3 +189,33 @@ def test_hosted_config_never_exposes_server_keys(tmp_path, monkeypatch):
             assert response.status_code == 200
             assert set(response.json()) == {"engineUrl", "supabaseUrl", "supabasePublishableKey"}
     asyncio.run(go())
+
+
+def test_multiple_hosts_and_failed_mic_lobbies_do_not_block_new_meetings(tmp_path):
+    import asyncio
+    from unittest.mock import AsyncMock
+    m = meeting(tmp_path)
+    mgr = Manager(m.deps)
+    rooms = [mgr.create(OWNER) for _ in range(10)]
+    other = mgr.create({"id": "other", "name": "Other", "email": "other@x.com"})
+    assert len({r.code for r in [*rooms, other]}) == 11
+    async def go():
+        for room in [*rooms, other]:
+            async def start(consent, room=room):
+                assert consent
+                room.phase = "live"
+            room.start = AsyncMock(side_effect=start)
+        for room in rooms[:6]:
+            await mgr.start(room, True)
+        try:
+            await mgr.start(rooms[6], True)
+            assert False, "live meeting limit must still protect API usage"
+        except ValueError as exc:
+            assert "6 live meetings" in str(exc)
+        await mgr.start(other, True)
+        assert other.phase == "live"
+        rooms[0].phase = "ended"
+        await mgr.start(rooms[6], True)
+        assert rooms[6].phase == "live"
+        assert all(not r.lines for r in rooms)
+    asyncio.run(go())

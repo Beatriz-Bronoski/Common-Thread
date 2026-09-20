@@ -35,6 +35,7 @@ registerProcessor('pcm-24k', Pcm24k)
 export interface Mic { stop(): void }
 
 export async function startMic(onFrame: (pcm: ArrayBuffer) => void): Promise<Mic> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('Microphone capture unavailable', 'NotSupportedError')
   const stream = await navigator.mediaDevices.getUserMedia({
     // Raw room sound helps speaker separation: no echo cancellation or noise suppression. Gain control keeps a far talker audible.
     audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true },
@@ -43,6 +44,7 @@ export async function startMic(onFrame: (pcm: ArrayBuffer) => void): Promise<Mic
   const ctx: AudioContext = new Ctx()
   const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: 'text/javascript' }))
   try {
+    await ctx.resume()
     await ctx.audioWorklet.addModule(url)
   } catch (e) {
     stream.getTracks().forEach((t) => t.stop())

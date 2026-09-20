@@ -173,8 +173,16 @@ export function createRealService(cfg: RealConfig, deps: RealDeps = {}): Meeting
       if (mic) return
       try {
         mic = await (deps.startMic ?? startMic)((pcm) => { audio?.send(pcm) })
-      } catch {
-        throw new ServiceError("The microphone isn't available. Allow microphone access for this page and try again.")
+      } catch (error) {
+        const name = error instanceof Error ? error.name : ''
+        const messages: Record<string, string> = {
+          NotAllowedError: 'Microphone access was blocked. Allow it in your browser and system privacy settings, then try again. You can also open this link in Safari or Chrome.',
+          NotFoundError: 'No microphone was found. Check your system sound input or connect a microphone, then try again.',
+          NotReadableError: 'Your microphone could not start. Close other apps using it and check your system sound input, then try again.',
+          OverconstrainedError: 'This microphone does not support the requested settings. Try another microphone or browser.',
+          NotSupportedError: 'This browser cannot capture microphone audio. Open this link in Safari or Chrome.',
+        }
+        throw new ServiceError(messages[name] ?? "The microphone isn't available. Allow microphone access for this page and try again.")
       }
       audio = link(`/api/sessions/${meetingId}/audio`, () => {}, async () => ({ token: await accessToken() }))
       if (!events?.send(JSON.stringify({ cmd: 'start', consent: true }))) {

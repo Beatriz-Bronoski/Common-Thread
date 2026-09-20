@@ -184,7 +184,7 @@ def create_app(deps: Deps) -> FastAPI:
                 try:
                     cmd = json.loads(msg["text"])
                     if cmd.get("cmd") == "start":
-                        await m.start(bool(cmd.get("consent")))
+                        await mgr.start(m, bool(cmd.get("consent")))
                     elif cmd.get("cmd") == "end":
                         asyncio.create_task(m.end())                 # takes a while; do not block commands
                     elif cmd.get("cmd") == "rename":

@@ -33,7 +33,7 @@ class Settings:
     retain_days: int = 30
     first_speaker_is_host: bool = True
     max_listeners: int = 25
-    max_active_per_owner: int = 2
+    max_active_per_owner: int = 6
     primary_language: str = "en"
 
     asr_url: str = ASR_URL
@@ -59,6 +59,7 @@ class Settings:
             app_url=app, allowed_origins=[o.strip() for o in e("ALLOWED_ORIGINS", app).split(",") if o.strip()],
             data_dir=Path(e("DATA_DIR", "data")), limit_ms=int(e("LIMIT_MINUTES", "30")) * 60_000,
             retain_days=int(e("RETAIN_DAYS", "30")),
+            max_active_per_owner=max(1, int(e("MAX_ACTIVE_PER_OWNER", "6"))),
             asr_key=e("MODEL_API_KEY") or e("META_API_KEY", ""), openai_key=e("OPENAI_API_KEY", ""),
             translation_backend=e("TRANSLATION_BACKEND", "a2"),
             supabase_url=e("SUPABASE_URL", ""), supabase_secret=e("SUPABASE_SECRET_KEY", ""),
