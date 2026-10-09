@@ -3,7 +3,7 @@ import type { Lang } from './lib/lang'
 export type Phase = 'lobby' | 'live' | 'ended'
 export type ConnectionState = 'connected' | 'reconnecting' | 'lost'
 /** What the listener's audio connection reports (the engine's /listen socket). */
-export type AudioState = 'unknown' | 'waiting' | 'ok' | 'degraded' | 'down' | 'original' | 'unavailable'
+export type AudioState = 'unknown' | 'waiting' | 'connecting' | 'ok' | 'degraded' | 'down' | 'original' | 'unavailable'
 
 export interface Participant {
   id: string

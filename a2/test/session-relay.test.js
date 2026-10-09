@@ -115,6 +115,20 @@ test("ending the source still allows a stalled translation to be cancelled", asy
   assert.equal(session.finished, true);
 });
 
+test("starts connecting and accepts audio alone as healthy", async () => {
+  const events = [];
+  const session = new RelaySession({ targetLanguages: ["es"], translator: async ({ chunks, onAudio }) => {
+    for await (const frame of chunks) onAudio({ pcm: frame.pcm, received_ms: 0 });
+  }});
+  session.subscribe("es", event => events.push(event));
+  session.startSource();
+  assert.equal(events.findLast(e => e.type === "translation.status").state, "connecting");
+  session.pushAudio({ pcm: Buffer.alloc(4), t_ms: 0 });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(events.findLast(e => e.type === "translation.status").state, "ok");
+  await session.endSource();
+});
+
 test("marks a previously healthy translation degraded when speech gets no output", async () => {
   let frameCount = 0;
   const translator = async ({ chunks, onCaption, onAudio }) => {

@@ -58,7 +58,7 @@ export function ClientStage() {
     lost: 'Connection lost',
     original: 'The meeting is in your language',
     muted: realAudio ? 'Translated audio muted' : 'Muted (demo preview: no audio plays)',
-    pending: audioTrouble ? 'Spoken translation pending' : 'Translation pending',
+    pending: meeting.audio === 'connecting' ? 'Connecting audio…' : audioTrouble ? 'Spoken translation pending' : 'Translation pending',
     listening: realAudio ? `Listening in ${langName(lang)}` : `Reading in ${langName(lang)} (demo: audio is simulated)`,
   }
 

@@ -4,11 +4,14 @@ import asyncio
 import base64
 import contextlib
 import json
+import logging
 import os
+import re
 from pathlib import Path
 from .translation import Listener
 
 BRIDGE = Path(__file__).resolve().parents[2] / 'a2/src/engine-bridge.js'
+log = logging.getLogger(__name__)
 
 class A2Language:
     def __init__(self, language, key, notify):
@@ -24,6 +27,14 @@ class A2Language:
         for listener in self.listeners.values():
             listener.offer({'type':'audio.status','language':self.language,'state':state})
         self.notify({'type':'translation.status','language':self.language,'state':state})
+
+    def report_error(self, message):
+        # Keep provider diagnostics in server logs, never in listener events.
+        detail = str(message).replace(self.key, '[REDACTED]') if self.key else str(message)
+        detail = re.sub(r'sk-[A-Za-z0-9_-]+', '[REDACTED]', detail)
+        detail = re.sub(r'Bearer\s+\S+', 'Bearer [REDACTED]', detail, flags=re.I)
+        log.error('OpenAI audio translation failed language=%s: %s', self.language, detail[:1000])
+        self.status('down')
 
     def feed(self, pcm, t_ms):
         if self.task.done(): return
@@ -41,7 +52,7 @@ class A2Language:
             if len(pcm)%2: raise ValueError('Invalid PCM')
             for listener in self.listeners.values(): listener.offer(pcm)
         elif kind == 'translation.status': self.status(event['state'])
-        elif kind == 'translation.error': self.status('down')
+        elif kind == 'translation.error': self.report_error(event.get('message', 'Unknown provider error'))
         # A2 captions are unaligned audio-stream text. Spark remains the UI's
         # utterance-aligned caption source; never attach A2 text to a guessed speaker.
 
@@ -64,9 +75,10 @@ class A2Language:
             sender = asyncio.create_task(self.send())
             async for raw in self.process.stdout:
                 self.handle(json.loads(raw))
-            if await self.process.wait(): self.status('down')
+            code = await self.process.wait()
+            if code: self.report_error(f'Audio relay exited with code {code}')
         except asyncio.CancelledError: raise
-        except Exception: self.status('down')
+        except Exception as exc: self.report_error(f'{type(exc).__name__}: {exc}')
         finally:
             if sender:
                 sender.cancel()

@@ -90,7 +90,7 @@ export class RelaySession {
         pendingSpeechEndMs: null, captionLagMs: null, audioLagMs: null,
         failed: false, failureReported: false, stallTimer: null };
       this.pipelines.set(language, pipeline);
-      this.setStatus(language, "degraded");
+      this.setStatus(language, "connecting");
       const outputReceived = () => {
         clearTimeout(pipeline.stallTimer);
         pipeline.stallTimer = null;
@@ -119,7 +119,7 @@ export class RelaySession {
           pipeline.captionCount++;
           this.publish(language, event);
           this.recordLatency(language, pipeline, "caption", received_ms);
-          this.setStatus(language, pipeline.audioCount ? "ok" : "degraded",
+          this.setStatus(language, pipeline.audioCount ? "ok" : "connecting",
             pipeline.audioLagMs ?? pipeline.captionLagMs);
         },
         onAudio: ({ pcm, received_ms, sampleRate = 24000, channels = 1 }) => {
@@ -130,13 +130,13 @@ export class RelaySession {
             sequence: ++pipeline.sequence, received_ms, sample_rate: sampleRate,
             channels, pcm_base64: pcm.toString("base64") });
           this.recordLatency(language, pipeline, "audio", received_ms);
-          this.setStatus(language, pipeline.captionCount ? "ok" : "degraded",
+          this.setStatus(language, "ok",
             pipeline.audioLagMs ?? pipeline.captionLagMs);
         },
       })).then(() => {
         outputReceived();
         if (pipeline.failed) return;
-        this.setStatus(language, pipeline.captionCount && pipeline.audioCount ? "ok" : "degraded",
+        this.setStatus(language, pipeline.audioCount ? "ok" : "degraded",
           pipeline.audioLagMs ?? pipeline.captionLagMs);
         this.publish(language, { type: "translation.complete", target_language: language });
       }).catch((error) => {

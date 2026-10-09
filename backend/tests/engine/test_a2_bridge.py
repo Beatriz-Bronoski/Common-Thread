@@ -5,6 +5,24 @@ import pytest
 from engine import a2_bridge
 from engine.translation import Listener
 
+def test_provider_error_is_logged_without_credentials(caplog):
+    async def run():
+        relay = a2_bridge.A2Relay('sk-private-test-key')
+        listener = Listener('a', 'a@example.com', 'es')
+        relay.add_listener(listener)
+        relay.sessions['es'].handle({'type': 'translation.error',
+            'message': '401 invalid_api_key sk-private-test-key Bearer another-secret'})
+        assert '401 invalid_api_key' in caplog.text
+        assert 'sk-private-test-key' not in caplog.text
+        assert 'another-secret' not in caplog.text
+        events = []
+        while not listener.audio.empty():
+            events.append(listener.audio.get_nowait())
+        assert any(e.get('state') == 'down' for e in events)
+        assert all('message' not in e and 'detail' not in e for e in events)
+        await relay.close()
+    asyncio.run(run())
+
 @pytest.mark.skipif(not shutil.which('node'), reason='Node required for A2 integration')
 def test_actual_node_relay_reaches_python_listener_and_drains(tmp_path, monkeypatch):
     bridge = tmp_path / 'fake-provider.mjs'

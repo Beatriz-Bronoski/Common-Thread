@@ -203,7 +203,10 @@ class LiveMeeting:
         self.emit({"type": "meeting.phase", "phase": "live", "startedAt": self.started_at_ms})
 
     def _translation_status(self, e: dict) -> None:
-        if e["state"] in ("degraded", "down"):
+        if e["state"] == "connecting":
+            if not self.notice or self.notice.startswith("Spoken translation"):
+                self._notice("Spoken translation is connecting. Captions continue.")
+        elif e["state"] in ("degraded", "down"):
             self._notice("Spoken translation is interrupted. Captions continue.")
         elif self.notice and self.notice.startswith("Spoken translation"):
             self._notice(None)
