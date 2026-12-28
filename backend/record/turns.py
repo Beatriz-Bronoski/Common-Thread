@@ -20,6 +20,7 @@ from .mvt import SttEvent
 
 @dataclass
 class Turn:
+    """Track an in-progress speech turn, including its timing and speaker labels."""
     session_index: int
     turn_id: int
     utterance_id: str
@@ -33,6 +34,7 @@ class Turn:
 
 @dataclass
 class Utterance:
+    """Store a finished piece of transcript with its timing and speaker label."""
     utterance_id: str
     session_index: int
     start_ms: int
@@ -44,7 +46,9 @@ class Utterance:
 
 
 class TurnAssembler:
+    """Group live transcription events into finished utterances."""
     def __init__(self, emit: Callable[[dict], None], id_prefix: str = "utt_") -> None:
+        """Set up tracking for open turns and finished utterances."""
         self._emit = emit
         self._prefix = id_prefix
         self._counter = 0
@@ -54,6 +58,7 @@ class TurnAssembler:
 
     # ------------------------------------------------------------------ input
     def on_stt_event(self, ev: SttEvent) -> None:
+        """Handle speech events and build partial or final transcript updates."""
         d, si, kind = ev.data, ev.session_index, ev.type
         glob = lambda apm: ev.offset_ms + int(apm)          # noqa: E731  session ms -> meeting ms
 
@@ -99,15 +104,18 @@ class TurnAssembler:
                 self._finish(turn, turn.partial, "partial", turn.end_ms or turn.marker_ms)
 
     def finish(self) -> None:
+        """Finish any turns still open when recording ends."""
         for si in {si for (si, _) in self._open}:
             self.close_session(si)
 
     # ------------------------------------------------------------------ internals
     @staticmethod
     def _latest_key(turn: Turn) -> str | None:
+        """Return the most recent speaker label for a turn, if available."""
         return f"s{turn.session_index}:{turn.spans[-1][0]}" if turn.spans else None
 
     def _finish(self, turn: Turn, text: str, source: str, apm_ms: int) -> None:
+        """Save a finished utterance and emit its final transcript event."""
         turn.done = True
         self._open.pop((turn.session_index, turn.turn_id), None)
         if self._current.get(turn.session_index) is turn:

@@ -35,6 +35,7 @@ class FatalSttError(RuntimeError):
 
 @dataclass
 class SttEvent:
+    """Carry a transcription event with its connection index and time offset."""
     type: str            # transcript | speechStart | speechEnd | speechComplete | speaker | error | _session_closed
     data: dict
     session_index: int   # which realtime session produced it (speaker labels are per session)
@@ -43,6 +44,7 @@ class SttEvent:
 
 @dataclass
 class _State:
+    """Track timing and errors for one connection to Meta."""
     index: int
     offset_ms: int | None = None
     last_sent_ms: int | None = None
@@ -50,6 +52,7 @@ class _State:
 
 
 def close_info(exc: BaseException) -> tuple[int | None, str]:
+    """Read the close code and reason from a connection error."""
     rcvd = getattr(exc, "rcvd", None)
     if rcvd is not None:
         return rcvd.code, rcvd.reason or ""
@@ -57,11 +60,13 @@ def close_info(exc: BaseException) -> tuple[int | None, str]:
 
 
 class MetaRealtimeClient:
+    """Manage the live audio connection to Meta's transcription service."""
     def __init__(self, api_key: str, *, url: str = ASR_URL, model: str = MODEL,
                  mode: str = "DIARIZATION", keywords: Sequence[str] = (),
                  language_bias: Sequence[str] = (), max_session_ms: int = DEFAULT_MAX_SESSION_MS,
                  max_retries: int = 5, backoff_base: float = 1.0, drain_timeout: float = 30.0,
                  ack_timeout: float = 10.0, connect: Callable | None = None) -> None:
+        """Set connection options, retry limits, and the API key."""
         if not api_key:
             raise FatalSttError("No API key. Set MODEL_API_KEY (or META_API_KEY).")
         self.api_key, self.url, self.model, self.mode = api_key, url, model, mode
@@ -73,6 +78,7 @@ class MetaRealtimeClient:
 
     # ------------------------------------------------------------------ handshake
     def handshake_frame(self) -> dict:
+        """Build the first message sent to Meta to start transcription."""
         frame: dict = {
             "authorization": {"accessToken": f"Bearer {self.api_key}"},
             "audioEncoding": "PCM_24KHZ",
@@ -91,6 +97,7 @@ class MetaRealtimeClient:
     async def stream(self, audio_q: asyncio.Queue, on_event: Callable[[SttEvent], None],
                      on_status: Callable[[dict], None] | None = None,
                      on_gap: Callable[[int, int, str], None] | None = None) -> None:
+        """Stream audio, retry lost connections, and rotate long sessions."""
         status = on_status or (lambda s: None)
         index, failures = 0, 0
         while True:
@@ -136,6 +143,7 @@ class MetaRealtimeClient:
     # ------------------------------------------------------------------ one session
     async def _run_one(self, state: _State, audio_q: asyncio.Queue,
                        on_event: Callable[[SttEvent], None], status: Callable[[dict], None]) -> str:
+        """Run one connection with separate tasks for sending and receiving."""
         uri = f"{self.url}?sessionId=ct-{uuid.uuid4()}"
         try:
             async with self._connect(uri, open_timeout=30) as ws:
@@ -166,6 +174,7 @@ class MetaRealtimeClient:
             on_event(SttEvent("_session_closed", {}, state.index, state.offset_ms or 0))
 
     async def _send_loop(self, ws, audio_q: asyncio.Queue, state: _State) -> str:
+        """Send audio frames until the stream ends or needs a new session."""
         while True:
             if self._carry is not None:
                 chunk, self._carry = self._carry, None
@@ -184,6 +193,7 @@ class MetaRealtimeClient:
             state.last_sent_ms = chunk.t_ms + FRAME_MS
 
     async def _recv_loop(self, ws, state: _State, on_event: Callable[[SttEvent], None]) -> None:
+        """Read Meta's messages and pass events to the caller."""
         async for message in ws:
             if isinstance(message, bytes):
                 continue

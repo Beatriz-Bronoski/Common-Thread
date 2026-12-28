@@ -23,20 +23,25 @@ from websockets.exceptions import ConnectionClosed
 
 
 class ControlServer:
+    """Provide local WebSocket access to meeting audio, events, and controls."""
     def __init__(self, session, translator=None, host: str = "127.0.0.1", port: int = 8765) -> None:
+        """Store the session and local server settings."""
         self.session, self.translator, self.host, self.port = session, translator, host, port
         self._server = None
 
     async def start(self) -> None:
+        """Start listening for WebSocket connections."""
         self._server = await serve(self._handler, self.host, self.port)
         self.port = self._server.sockets[0].getsockname()[1]
 
     async def close(self) -> None:
+        """Stop the local server and wait for it to close."""
         if self._server:
             self._server.close()
             await self._server.wait_closed()
 
     async def _handler(self, ws) -> None:
+        """Route a connection to the audio or events stream."""
         path = ws.request.path.split("?")[0]
         try:
             await (self._audio(ws) if path == "/audio" else self._events(ws))
@@ -44,6 +49,7 @@ class ControlServer:
             pass
 
     async def _audio(self, ws) -> None:
+        """Send audio frames and their timestamps to a connected client."""
         q = self.session.bus.subscribe()
         try:
             while (chunk := await q.get()) is not None:
@@ -52,6 +58,7 @@ class ControlServer:
             self.session.bus.unsubscribe(q)
 
     async def _events(self, ws) -> None:
+        """Send meeting updates and receive control commands."""
         s = self.session
         q = s.events.subscribe()
         await ws.send(json.dumps({
@@ -60,6 +67,7 @@ class ControlServer:
             "speakers": s.speakers.snapshot(), "history": s.final_events}, ensure_ascii=False))
 
         async def pump() -> None:
+            """Forward new meeting events to the connected client."""
             while True:
                 await ws.send(json.dumps(await q.get(), ensure_ascii=False))
 
@@ -80,6 +88,7 @@ class ControlServer:
             s.events.unsubscribe(q)
 
     async def _command(self, msg: dict) -> dict:
+        """Handle commands for enrollment, speaker fixes, stopping, or finalizing."""
         s, cmd = self.session, msg.get("cmd")
         if cmd == "enroll.start":
             s.speakers.start_enrollment(msg["participant_ids"])
