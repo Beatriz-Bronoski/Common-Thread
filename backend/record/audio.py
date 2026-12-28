@@ -21,6 +21,7 @@ FRAME_BYTES = BYTES_PER_MS * FRAME_MS              # 3840
 
 @dataclass(frozen=True)
 class AudioChunk:
+    """A piece of PCM audio and its start time in the recording."""
     t_ms: int      # ms of audio since session start at the START of this chunk
     pcm: bytes
 
@@ -29,18 +30,22 @@ class AudioBus:
     """Fan-out of AudioChunk to any number of subscribers (record, 1B, relay)."""
 
     def __init__(self) -> None:
+        """Set up the list of audio listeners."""
         self._subs: list[asyncio.Queue] = []
 
     def subscribe(self) -> asyncio.Queue:
+        """Create a queue that receives each new audio chunk."""
         q: asyncio.Queue = asyncio.Queue()
         self._subs.append(q)
         return q
 
     def unsubscribe(self, q: asyncio.Queue) -> None:
+        """Remove a listener's audio queue."""
         if q in self._subs:
             self._subs.remove(q)
 
     def publish(self, chunk: AudioChunk) -> None:
+        """Send an audio chunk to every listener."""
         for q in list(self._subs):
             q.put_nowait(chunk)
 
@@ -58,13 +63,16 @@ class WavSource:
     """
 
     def __init__(self, path: str | Path, *, speed: float = 1.0, tail_silence_ms: int = 0) -> None:
+        """Set the WAV file and playback speed."""
         self.path, self.speed, self.tail_silence_ms = Path(path), speed, tail_silence_ms
 
     def duration_ms(self) -> int:
+        """Return the length of the WAV file in milliseconds."""
         with wave.open(str(self.path), "rb") as w:
             return int(w.getnframes() * 1000 / w.getframerate())
 
     async def run(self, bus: AudioBus, stop: asyncio.Event | None = None) -> None:
+        """Read the WAV in chunks and send them to the audio bus."""
         loop = asyncio.get_running_loop()
         try:
             with wave.open(str(self.path), "rb") as w:
@@ -105,20 +113,24 @@ class PushSource:
     """
 
     def __init__(self, *, fill_silence: bool = True, stall_s: float = 0.25) -> None:
+        """Set up a queue for audio sent by the host."""
         self._q: asyncio.Queue[bytes | None] = asyncio.Queue()
         self.fill_silence, self.stall_s = fill_silence, stall_s
         self.closed = False
 
     def push(self, pcm: bytes) -> None:
+        """Queue a piece of incoming audio."""
         if not self.closed:
             self._q.put_nowait(pcm)
 
     def close(self) -> None:
+        """Mark the incoming audio stream as finished."""
         if not self.closed:
             self.closed = True
             self._q.put_nowait(None)
 
     async def run(self, bus: AudioBus, stop: asyncio.Event | None = None) -> None:
+        """Split incoming audio into frames and fill stalled periods with silence."""
         loop = asyncio.get_running_loop()
         buf, n = bytearray(), 0
         last_wall = loop.time()
@@ -156,19 +168,23 @@ class MicSource:
     """Live microphone via sounddevice (pip install sounddevice; needs PortAudio)."""
 
     def __init__(self, device: int | str | None = None) -> None:
+        """Choose the microphone device, or use the default."""
         self.device = device
 
     async def run(self, bus: AudioBus, stop: asyncio.Event) -> None:
+        """Read microphone audio until the session stops."""
         import sounddevice as sd  # imported lazily so tests need no audio hardware
 
         loop = asyncio.get_running_loop()
         counter = {"n": 0}
 
         def push(data: bytes) -> None:                      # runs on the event loop thread
+            """Send a microphone frame to the audio bus on the event loop."""
             bus.publish(AudioChunk(counter["n"] * FRAME_MS, data))
             counter["n"] += 1
 
         def callback(indata, frames, time_info, status) -> None:   # audio thread
+            """Pass microphone data from the audio thread to the event loop."""
             loop.call_soon_threadsafe(push, bytes(indata))
 
         try:
@@ -184,6 +200,7 @@ class WavWriter:
     playable even if the process is killed mid-meeting."""
 
     def __init__(self, path: str | Path) -> None:
+        """Open a WAV file and write its initial header."""
         self._f = open(path, "wb")
         self.n = 0
         self._since_patch = 0
@@ -193,6 +210,7 @@ class WavWriter:
         self._f.flush()
 
     def write(self, pcm: bytes) -> None:
+        """Append audio and update the header about once a second."""
         self._f.write(pcm)
         self.n += len(pcm)
         self._since_patch += len(pcm)
@@ -200,6 +218,7 @@ class WavWriter:
             self._patch()
 
     def _patch(self) -> None:
+        """Update the WAV header with the amount of audio written."""
         pos = self._f.tell()
         self._f.seek(4)
         self._f.write(struct.pack("<I", 36 + self.n))
@@ -210,10 +229,12 @@ class WavWriter:
         self._since_patch = 0
 
     def close(self) -> None:
+        """Finish the WAV header and close the file."""
         if not self._f.closed:
             self._patch()
             self._f.close()
 
     @property
     def duration_ms(self) -> int:
+        """Return the length of the audio written in milliseconds."""
         return self.n // BYTES_PER_MS

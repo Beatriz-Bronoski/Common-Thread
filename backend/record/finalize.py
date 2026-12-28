@@ -14,6 +14,7 @@ DEFAULT_SCHEMA = Path(__file__).resolve().parent.parent / "contracts" / "person2
 
 
 class FinalizeError(RuntimeError):
+    """Report a problem preparing or validating the final session."""
     pass
 
 
@@ -82,6 +83,7 @@ def build_final_session(*, session_id: str, started_at: str, ended_at: str, prim
                         translations: dict[str, list[dict]] | None = None,
                         live_captions: list[dict] | None = None,
                         languages: dict[str, str] | None = None) -> dict:
+    """Build the final meeting data with speakers, times, text, and recording references."""
     translations = translations or {}
     languages = languages or assign_languages(utterances, speakers, participants, primary_language)
     rows, uncertain = [], []
@@ -137,6 +139,7 @@ def build_final_session(*, session_id: str, started_at: str, ended_at: str, prim
 
 
 def validate_final(doc: dict, schema_path: Path | str | None = None) -> None:
+    """Check the final data against the JSON schema and report errors."""
     schema = json.loads(Path(schema_path or DEFAULT_SCHEMA).read_text(encoding="utf-8"))
     errors = sorted(Draft202012Validator(schema).iter_errors(doc), key=lambda e: list(e.path))
     if errors:

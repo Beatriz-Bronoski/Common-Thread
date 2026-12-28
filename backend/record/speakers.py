@@ -18,6 +18,7 @@ from typing import Callable
 
 @dataclass
 class Participant:
+    """Store a person's ID, name, and language preferences."""
     participant_id: str          # speaker_001 ...
     name: str
     preferred_language: str      # the language they want to LISTEN in, e.g. "pt"
@@ -26,6 +27,7 @@ class Participant:
 
 @dataclass
 class SpeakerBook:
+    """Match speaker labels to participants and track corrections."""
     participants: list[Participant]
     notify: Callable[[dict], None] = lambda e: None
     label_map: dict[str, str] = field(default_factory=dict)              # speaker_key -> participant_id
@@ -33,6 +35,7 @@ class SpeakerBook:
     _queue: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
+        """Index participants by ID for quick lookup."""
         self._by_id = {p.participant_id: p for p in self.participants}
 
     # ------------------------------------------------------------------ dynamic people
@@ -52,25 +55,30 @@ class SpeakerBook:
         self.notify({"type": "speakers.updated", **self.snapshot(), "reason": f"removed {participant_id}"})
 
     def rename(self, participant_id: str, name: str) -> None:
+        """Change a participant's name and notify listeners."""
         if participant_id in self._by_id and name.strip():
             self._by_id[participant_id].name = name.strip()
             self.notify({"type": "speakers.updated", **self.snapshot(), "reason": f"renamed {participant_id}"})
 
     # ------------------------------------------------------------------ lookups
     def name_of(self, participant_id: str | None) -> str | None:
+        """Look up a participant's name by ID."""
         p = self._by_id.get(participant_id) if participant_id else None
         return p.name if p else None
 
     @property
     def enrolling(self) -> str | None:
+        """Return the ID of the next person being enrolled, if any."""
         return self._queue[0] if self._queue else None
 
     def snapshot(self) -> dict:
+        """Return the current speaker matches and enrollment state."""
         return {"label_map": dict(self.label_map), "overrides": dict(self.overrides),
                 "enrolling": self.enrolling, "queue": list(self._queue)}
 
     # ------------------------------------------------------------------ enrollment
     def start_enrollment(self, participant_ids: list[str]) -> None:
+        """Start matching voices to the listed participants in order."""
         unknown = [p for p in participant_ids if p not in self._by_id]
         if unknown:
             raise KeyError(f"unknown participants: {unknown}")
@@ -78,6 +86,7 @@ class SpeakerBook:
         self._announce()
 
     def stop_enrollment(self) -> None:
+        """Clear the enrollment queue and notify listeners."""
         self._queue = []
         self._announce()
 
@@ -98,6 +107,7 @@ class SpeakerBook:
         self._announce()
 
     def _announce(self) -> None:
+        """Publish the current enrollment prompt and state."""
         who = self.enrolling
         self.notify({"type": "enrollment.state", "active": bool(who), "participant_id": who,
                      "name": self.name_of(who),
@@ -105,6 +115,7 @@ class SpeakerBook:
 
     # ------------------------------------------------------------------ corrections
     def assign(self, speaker_key: str, participant_id: str) -> None:
+        """Match a speaker label to a participant."""
         if participant_id not in self._by_id:
             raise KeyError(participant_id)
         self.label_map[speaker_key] = participant_id
@@ -112,6 +123,7 @@ class SpeakerBook:
 
     def correct(self, utterance_id: str, participant_id: str, corrected_by: str,
                 from_participant_id: str | None = None) -> None:
+        """Save a correction for one utterance's speaker."""
         if participant_id not in self._by_id or corrected_by not in self._by_id:
             raise KeyError("unknown participant")
         self.overrides[utterance_id] = {"utterance_id": utterance_id, "from_participant_id": from_participant_id,

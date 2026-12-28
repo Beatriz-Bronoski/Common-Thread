@@ -23,6 +23,7 @@ from .speakers import Participant
 
 
 def load_key() -> str:
+    """Read the API key from the environment or a local .env file."""
     env = Path(".env")
     if env.exists():
         for line in env.read_text().splitlines():
@@ -33,6 +34,7 @@ def load_key() -> str:
 
 
 def load_participants(path: str) -> list[Participant]:
+    """Read the participant list from a JSON file."""
     return [Participant(**p) for p in json.loads(Path(path).read_text(encoding="utf-8"))]
 
 
@@ -48,6 +50,7 @@ async def cmd_smoke(args) -> int:
     q = bus.subscribe()
 
     async def silence() -> None:
+        """Send three seconds of silence to test the connection."""
         for i in range(3000 // FRAME_MS):
             bus.publish(AudioChunk(i * FRAME_MS, b"\x00" * FRAME_BYTES))
             await asyncio.sleep(FRAME_MS / 1000)
@@ -57,6 +60,7 @@ async def cmd_smoke(args) -> int:
     n = {"events": 0}
 
     def on_event(ev) -> None:
+        """Print each response event and count it."""
         if ev.type == "_session_closed":
             return
         n["events"] += 1
@@ -74,6 +78,7 @@ async def cmd_smoke(args) -> int:
 
 
 async def run_session(args, source) -> int:
+    """Run a recording session and save the final output."""
     key = load_key()
     if not key:
         print("No key found. Put MODEL_API_KEY=... in .env or export it.")
@@ -94,6 +99,7 @@ async def run_session(args, source) -> int:
         session.speakers.start_enrollment([p.participant_id for p in participants])
 
     async def printer() -> None:
+        """Print live transcript and status updates in the terminal."""
         q = session.events.subscribe()
         while True:
             e = await q.get()
@@ -125,6 +131,7 @@ async def run_session(args, source) -> int:
 
 
 def main() -> None:
+    """Read terminal options and start the selected command."""
     ap = argparse.ArgumentParser(prog="record")
     sub = ap.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)

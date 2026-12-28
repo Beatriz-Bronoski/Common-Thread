@@ -19,11 +19,13 @@ from .turns import TurnAssembler
 
 
 def _utc() -> str:
+    """Return the current UTC time as a formatted string."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @dataclass
 class SessionConfig:
+    """Store the settings and participant list for a recording session."""
     session_id: str
     participants: list[Participant]
     out_dir: Path
@@ -44,7 +46,9 @@ def _is_async(fn) -> bool:
 
 
 class RecordSession:
+    """Coordinate audio capture, recording, transcription, and final output."""
     def __init__(self, cfg: SessionConfig, source, *, client: MetaRealtimeClient | None = None) -> None:
+        """Set up the session's audio, event, speaker, and transcription components."""
         self.cfg, self.source = cfg, source
         cfg.out_dir.mkdir(parents=True, exist_ok=True)
         self.events = EventBus(cfg.out_dir / "events.jsonl")
@@ -69,6 +73,7 @@ class RecordSession:
 
     # ------------------------------------------------------------------ run
     async def run(self) -> None:
+        """Run capture, recording, and transcription together until the session ends."""
         writer = WavWriter(self.cfg.out_dir / "recording.wav")
         self._writer = writer
         stt_q, rec_q = self.bus.subscribe(), self.bus.subscribe()
@@ -91,9 +96,11 @@ class RecordSession:
             self.events.publish({"type": "session.state", "state": "stopped", "recorded_ms": self.recorded_ms})
 
     def stop(self) -> None:
+        """Signal the audio source to stop."""
         self.stop_event.set()
 
     async def _record(self, q: asyncio.Queue, writer: WavWriter) -> None:
+        """Write audio chunks from the queue into the WAV file."""
         while (chunk := await q.get()) is not None:
             writer.write(chunk.pcm)
 
@@ -107,14 +114,17 @@ class RecordSession:
 
     # ------------------------------------------------------------------ callbacks
     def _on_status(self, status: dict) -> None:
+        """Publish a transcription connection status update."""
         self.events.publish({"type": "stt.status", **status})
 
     def _on_gap(self, start_ms: int, end_ms: int, reason: str) -> None:
+        """Record and publish a gap in transcription."""
         self.gaps.append({"start_seconds": round(start_ms / 1000, 2),
                           "end_seconds": round(end_ms / 1000, 2), "reason": f"speech-to-text interrupted: {reason}"})
         self.events.publish({"type": "stt.gap", "start_ms": start_ms, "end_ms": end_ms, "reason": reason})
 
     def _on_transcript_event(self, d: dict) -> None:
+        """Attach known speaker names to transcript updates and publish them."""
         key = d.get("speaker_key")
         if key and key not in self.speakers.label_map and self.on_unknown_speaker:
             self.on_unknown_speaker(key, d.get("text", ""), d["type"] == "transcript.final")
@@ -132,6 +142,7 @@ class RecordSession:
     # ------------------------------------------------------------------ finalize
     async def finalize(self, translator: Translator | None = None, timeout: float = 30.0,
                        live_captions: list[dict] | None = None) -> Path:
+        """Prepare, validate, and save the final session JSON, with optional translations."""
         utts = sorted(self.assembler.utterances, key=lambda u: u.start_ms)
         if not utts:
             raise FinalizeError(f"No transcript was captured. The audio is saved at "
